@@ -4,6 +4,7 @@
   "repository": "ccp-volume-em/vem-project-template",
   "recorded": "2026-11-09",
   "left_out": [
+    "container",
     "docs-site"
   ]
 }

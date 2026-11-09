@@ -333,3 +333,4 @@ Before installing anything, check that the virtual environment is active
 guidance/ (which gets overwritten by updates). -->
 
 - Left out: Documentation website (`docs-site`). Add it with the add-part skill.
+- Left out: Container (Docker, Apptainer) (`container`). Add it with the add-part skill.
