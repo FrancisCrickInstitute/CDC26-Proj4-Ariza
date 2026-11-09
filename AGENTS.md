@@ -319,7 +319,6 @@ pytest                                              # run the tests
 pytest --cov --cov-report=term-missing              # with coverage
 FIJI=/path/to/Fiji.app/fiji pytest -m fiji          # run the Fiji scripts too
 ruff check . && ruff format --check .               # lint
-mkdocs serve                                        # preview the docs site, if there is one
 python .github/tools/check_guidance.py                      # has the guide changed?
 python .github/tools/check_template.py                      # has the template changed?
 python .github/tools/parts.py list                          # optional parts: which this project has
@@ -332,3 +331,5 @@ Before installing anything, check that the virtual environment is active
 
 <!-- Rules, decisions and exceptions specific to this project go here, not in
 guidance/ (which gets overwritten by updates). -->
+
+- Left out: Documentation website (`docs-site`). Add it with the add-part skill.

@@ -29,9 +29,8 @@ dependencies = [
 [project.optional-dependencies]
 # nbclient, ipykernel and matplotlib run the example notebook in the tests.
 test = ["pytest", "pytest-cov", "tifffile", "nbclient", "ipykernel", "matplotlib"]
-docs = ["mkdocs-material", "mkdocstrings[python]"]
 notebooks = ["jupyterlab", "matplotlib"]
-dev = ["vem-project[test,docs,notebooks]", "pre-commit", "ruff"]
+dev = ["vem-project[test,notebooks]", "pre-commit", "ruff"]
 
 [project.scripts]
 vem-project = "vem_project.cli:main"

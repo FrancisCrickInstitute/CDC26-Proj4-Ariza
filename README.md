@@ -85,7 +85,7 @@ explains everything in plain language, including these steps.
 ├── tests/                 tests of the code (Python and Fiji)
 │   └── repository/          the template's checks on the repository itself
 ├── examples/              how to run it, and test data for Python and Fiji
-├── docs/                  documentation site (optional) and the decision log
+├── docs/                  the decision log
 ├── Dockerfile             container image (optional)
 └── .github/               how to contribute (CONTRIBUTING.md) and review (REVIEWING.md),
                            checks that run on GitHub, and maintenance scripts (tools/)

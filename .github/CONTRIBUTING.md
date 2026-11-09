@@ -212,14 +212,7 @@ FIJI=/path/to/Fiji.app/fiji pytest -m fiji
 
 - Every public function gets a [NumPy-style docstring](https://numpydoc.readthedocs.io/en/latest/format.html).
 - Comments explain *why*, not *what*.
-- The README is the starting point for users. Its install and quick-start
-  text is written once, between `--8<--` markers, and the documentation site
-  reuses it: edit it in the README.
-- **With a documentation site** (`docs/` and `mkdocs.yml`): user guides and
-  the reference built from docstrings live in `docs/`. Preview with
-  `mkdocs serve`, then open <http://127.0.0.1:8000>. Pull requests check that
-  it builds.
-- **Without one:** the README is the user documentation. To add a site
+- The README is the user documentation. To add a documentation site
   later, ask your AI assistant to run the `add-part` skill.
 
 ## Versions and releases
