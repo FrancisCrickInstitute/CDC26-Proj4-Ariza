@@ -52,7 +52,7 @@ New to git? Try [Software Carpentry's git lesson](https://swcarpentry.github.io/
 
 ```bash
 git clone https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza.git
-cd cdc26-ariza
+cd CDC26-Proj4-Ariza
 python -m venv .venv
 source .venv/bin/activate              # Windows: .venv\Scripts\activate
 python -c "import sys; print(sys.prefix)"   # should end in .venv
@@ -60,13 +60,6 @@ python -m pip install -e ".[dev]"
 pre-commit install                     # checks each commit; blocks commits on main
 pytest                                 # everything should pass
 ```
-
-<!-- template-example:start -->
-> **Example address:** `FrancisCrickInstitute/CDC26-Proj4-Ariza` is a made-up example
-> project, so links and commands that use it don't work here. When you
-> create your own project from the template, setup (the `start-project`
-> skill) fills in your project's address automatically.
-<!-- template-example:end -->
 
 ## Making a change
 

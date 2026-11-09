@@ -7,12 +7,11 @@ name = "cdc26-ariza"
 # The version changes only in a release commit; see .github/CONTRIBUTING.md.
 # 0.0.0 means nothing has been released yet.
 version = "0.0.0"
-description = "One-line description of what this tool does for volume EM / CLEM data."
+description = "A repository for work on Project 4 at the Crick Data Challenge 2026."
 readme = "README.md"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
-authors = [{ name = "Your Name", email = "you@example.org" }]
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",
     "Intended Audience :: Science/Research",
