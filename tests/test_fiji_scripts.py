@@ -130,8 +130,8 @@ def test_uncalibrated_image_is_refused(tmp_path):
 def test_fiji_and_python_agree_on_the_example_data(tmp_path):
     import importlib.util
 
-    from vem_project.io import read_ome_zarr
-    from vem_project.measure import object_volumes
+    from cdc26_ariza.io import read_ome_zarr
+    from cdc26_ariza.measure import object_volumes
 
     script = FIJI_DIR.parent / "examples" / "make_example_data.py"
     spec = importlib.util.spec_from_file_location("make_example_data", script)

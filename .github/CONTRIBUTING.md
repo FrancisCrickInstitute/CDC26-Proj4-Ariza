@@ -51,8 +51,8 @@ New to git? Try [Software Carpentry's git lesson](https://swcarpentry.github.io/
 ## One-time setup
 
 ```bash
-git clone https://github.com/ccp-volume-em/vem-project.git
-cd vem-project
+git clone https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza.git
+cd CDC26-Proj4-Ariza
 python -m venv .venv
 source .venv/bin/activate              # Windows: .venv\Scripts\activate
 python -c "import sys; print(sys.prefix)"   # should end in .venv
@@ -60,13 +60,6 @@ python -m pip install -e ".[dev]"
 pre-commit install                     # checks each commit; blocks commits on main
 pytest                                 # everything should pass
 ```
-
-<!-- template-example:start -->
-> **Example address:** `ccp-volume-em/vem-project` is a made-up example
-> project, so links and commands that use it don't work here. When you
-> create your own project from the template, setup (the `start-project`
-> skill) fills in your project's address automatically.
-<!-- template-example:end -->
 
 ## Making a change
 
@@ -96,7 +89,7 @@ pytest                         # tests pass?
 ruff check . && ruff format .  # code tidy?
 git status                     # what changed?
 git diff                       # look at the changes
-git add src/vem_project/io.py tests/test_io_and_cli.py   # stage files by name
+git add src/cdc26_ariza/io.py tests/test_io_and_cli.py   # stage files by name
 git commit
 ```
 
@@ -212,14 +205,7 @@ FIJI=/path/to/Fiji.app/fiji pytest -m fiji
 
 - Every public function gets a [NumPy-style docstring](https://numpydoc.readthedocs.io/en/latest/format.html).
 - Comments explain *why*, not *what*.
-- The README is the starting point for users. Its install and quick-start
-  text is written once, between `--8<--` markers, and the documentation site
-  reuses it: edit it in the README.
-- **With a documentation site** (`docs/` and `mkdocs.yml`): user guides and
-  the reference built from docstrings live in `docs/`. Preview with
-  `mkdocs serve`, then open <http://127.0.0.1:8000>. Pull requests check that
-  it builds.
-- **Without one:** the README is the user documentation. To add a site
+- The README is the user documentation. To add a documentation site
   later, ask your AI assistant to run the `add-part` skill.
 
 ## Versions and releases

@@ -3,16 +3,15 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "vem-project"
+name = "cdc26-ariza"
 # The version changes only in a release commit; see .github/CONTRIBUTING.md.
 # 0.0.0 means nothing has been released yet.
 version = "0.0.0"
-description = "One-line description of what this tool does for volume EM / CLEM data."
+description = "A repository for work on Project 4 at the Crick Data Challenge 2026."
 readme = "README.md"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
-authors = [{ name = "Your Name", email = "you@example.org" }]
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",
     "Intended Audience :: Science/Research",
@@ -29,17 +28,16 @@ dependencies = [
 [project.optional-dependencies]
 # nbclient, ipykernel and matplotlib run the example notebook in the tests.
 test = ["pytest", "pytest-cov", "tifffile", "nbclient", "ipykernel", "matplotlib"]
-docs = ["mkdocs-material", "mkdocstrings[python]"]
 notebooks = ["jupyterlab", "matplotlib"]
-dev = ["vem-project[test,docs,notebooks]", "pre-commit", "ruff"]
+dev = ["cdc26-ariza[test,notebooks]", "pre-commit", "ruff"]
 
 [project.scripts]
-vem-project = "vem_project.cli:main"
+cdc26-ariza = "cdc26_ariza.cli:main"
 
 [project.urls]
-Source = "https://github.com/ccp-volume-em/vem-project"
-Issues = "https://github.com/ccp-volume-em/vem-project/issues"
-Changelog = "https://github.com/ccp-volume-em/vem-project/blob/main/CHANGELOG.md"
+Source = "https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza"
+Issues = "https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/issues"
+Changelog = "https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/blob/main/CHANGELOG.md"
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "src"]
@@ -51,7 +49,7 @@ markers = [
 ]
 
 [tool.coverage.run]
-source = ["vem_project"]
+source = ["cdc26_ariza"]
 
 [tool.ruff]
 line-length = 100

@@ -14,12 +14,12 @@ def test_package_imports():
         import dask.array  # noqa: F401
         import ngff_zarr  # noqa: F401
 
-        import vem_project  # noqa: F401
+        import cdc26_ariza  # noqa: F401
     except ImportError as e:
         pytest.fail(f"Failed to import a required module: {e}")
 
 
 def test_version_comes_from_package_metadata():
-    import vem_project
+    import cdc26_ariza
 
-    assert vem_project.__version__ == version("vem-project")
+    assert cdc26_ariza.__version__ == version("cdc26-ariza")

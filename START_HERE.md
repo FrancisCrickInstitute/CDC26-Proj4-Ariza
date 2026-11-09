@@ -1,14 +1,5 @@
 # Start here
 
-<!-- template-status:start -->
-> [!WARNING]
-> **This template is a work in progress and is being tested.** Things may
-> change, and some instructions may be wrong or missing. If something is
-> confusing or doesn't work, that's useful to know: please tell the
-> maintainers by opening an
-> [issue](https://github.com/ccp-volume-em/vem-project-template/issues).
-<!-- template-status:end -->
-
 **For researchers who are new to coding or GitHub.** You don't need to know how
 to program to use this project. An AI assistant writes and runs the code. You
 decide what it should do, check the results, and stay in charge of the science.
@@ -20,25 +11,25 @@ open while you work.
 
 ## What is this?
 
-This is a ready-made starting point for writing analysis code for volume EM
-and CLEM data. Good habits are built in: your work is saved step by step,
-every change is checked by another person before it counts, and tests run
-automatically to catch mistakes.
+This is the shared workspace for Project 4 at the Crick Data Challenge 2026.
+Biologists and coders work on it together. Good habits are built in: your
+work is saved step by step, every change is checked by another person before
+it counts, and tests run automatically to catch mistakes.
 
 It lives on **GitHub**, a website that stores code and keeps its full history,
 much like a lab notebook that never loses a page.
 
 ## What you need
 
-- **A GitHub account.** Free at [github.com](https://github.com). Ask your group
-  leader or the project maintainer to add you to your organisation on GitHub.
+- **A GitHub account in the Crick's organisation**
+  (`FrancisCrickInstitute`). The repository is *internal*: only members of the
+  organisation can see it.
 - **An AI coding assistant** that can work with files, not just chat. Examples
   include Claude Code, GitHub Copilot, Cursor and Codex. Some run in your web
   browser and connect to GitHub directly, so there's nothing to install;
   others run on your own computer. Check which ones your institute approves.
-- **Ideally, someone to check your changes:** a colleague, supervisor or the
-  project maintainer. If you work alone, you'll check them yourself, using
-  [*Before you merge*](#before-you-merge) below.
+- **Someone to check your changes:** another member of the team. Ask on
+  Slack in `#proj4-ariza` if you're not sure who.
 
 ## What's in the project
 
@@ -91,25 +82,24 @@ you. The AI never merges its own work.
 
 ## Your first session
 
-1. **Make your own copy of this template.** On this project's GitHub page,
-   click the green **Use this template** button, then **Create a new
-   repository**. Give it a short name (e.g. `mito-volume-analysis`), choose
-   **Private**, and click **Create repository**. If you can't see the button,
-   ask the maintainer to give you access.
-2. **Open your new repository in your AI assistant.** How depends on the tool:
+1. **Check you can see the repository:** open
+   <https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza>. If GitHub
+   says *Page not found*, you're not yet in the Crick's organisation on
+   GitHub: ask on Slack in `#proj4-ariza`.
+2. **Open the repository in your AI assistant.** How depends on the tool:
    browser-based assistants let you pick the repository from a list; on your
-   own computer, ask the assistant to "download (clone) my repository
-   *name* from GitHub".
+   own computer, ask the assistant to "download (clone) the repository
+   `FrancisCrickInstitute/CDC26-Proj4-Ariza` from GitHub, and set it up".
 3. **Say:**
    > I'm new to coding and GitHub. Please read `AGENTS.md` and `START_HERE.md`,
-   > then run the start-project skill. Explain each step in plain language.
-4. **Answer its questions.** It asks what the project is for, who's involved
-   and a few choices. If you're unsure, say so and ask it to explain the
-   options. A few choices, such as two GitHub settings, have a sensible
-   default: if you have no preference, it uses that.
-5. **It opens your first pull request.** Ask your reviewer to look at it, or
-   check it yourself (see *Before you merge*). Once it's merged, your project
-   is ready.
+   > then explain what this project does and how it's organised, in plain
+   > language.
+4. **Find something to work on.** Look at the
+   [issues](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/issues),
+   or ask on Slack which question to join. You can also say to your assistant:
+   "Show me the open issues and suggest one I could start with."
+5. **Make your first change** the way described in *How a change happens*
+   above, and ask a teammate to review the pull request.
 
 ## Things you can say
 

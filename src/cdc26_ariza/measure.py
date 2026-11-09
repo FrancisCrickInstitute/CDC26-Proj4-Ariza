@@ -7,7 +7,7 @@ import math
 import dask.array as da
 import numpy as np
 
-from vem_project.io import Volume
+from cdc26_ariza.io import Volume
 
 
 def object_volumes(labels: Volume) -> dict[int, float]:

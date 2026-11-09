@@ -1,0 +1,10 @@
+{
+  "commit": "6bbb836fe4d43f8b7fe6c9f873e3e37fe81afd58",
+  "version": null,
+  "repository": "ccp-volume-em/vem-project-template",
+  "recorded": "2026-11-09",
+  "left_out": [
+    "container",
+    "docs-site"
+  ]
+}

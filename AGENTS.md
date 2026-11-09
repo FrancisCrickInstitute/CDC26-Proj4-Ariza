@@ -8,13 +8,16 @@ session. People are welcome to read it too: it's the short version of
 
 ## About this project
 
-<!-- Fill in during setup (the start-project skill does this). Keep it short. -->
-
-- **Purpose:** one or two sentences on what this software does, for which data.
-- **Users:** who runs it, and how (napari, command line, notebooks, HPC).
-- **Data:** typical inputs (e.g. FIB-SEM / SBF-SEM / array tomography volumes,
-  light microscopy for CLEM), sizes, and where they live. Never in this repo.
-- **Maintainers:** who reviews and merges pull requests.
+- **Purpose:** a repository for work on Project 4 at the Crick Data
+  Challenge 2026, a hackathon.
+- **Users:** a team of biologists and coders with a wide range of
+  computational experience, working in parallel. They work in notebooks, in
+  Fiji, and on the Crick's HPC cluster (NEMO).
+- **Data:** volumes on the Hamburg WEBKNOSSOS server, reached through URLs
+  that carry access tokens, and a subset downloaded as TIFF stacks on NEMO.
+  Never in this repo, and tokens never either.
+- **Maintainers:** team members review each other's pull requests. The team
+  talks on Slack in `#proj4-ariza`.
 
 ## Who you're working with
 
@@ -319,7 +322,6 @@ pytest                                              # run the tests
 pytest --cov --cov-report=term-missing              # with coverage
 FIJI=/path/to/Fiji.app/fiji pytest -m fiji          # run the Fiji scripts too
 ruff check . && ruff format --check .               # lint
-mkdocs serve                                        # preview the docs site, if there is one
 python .github/tools/check_guidance.py                      # has the guide changed?
 python .github/tools/check_template.py                      # has the template changed?
 python .github/tools/parts.py list                          # optional parts: which this project has
@@ -332,3 +334,6 @@ Before installing anything, check that the virtual environment is active
 
 <!-- Rules, decisions and exceptions specific to this project go here, not in
 guidance/ (which gets overwritten by updates). -->
+
+- Left out: Documentation website (`docs-site`). Add it with the add-part skill.
+- Left out: Container (Docker, Apptainer) (`container`). Add it with the add-part skill.

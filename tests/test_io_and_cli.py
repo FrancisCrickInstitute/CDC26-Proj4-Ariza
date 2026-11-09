@@ -6,9 +6,9 @@ import json
 import numpy as np
 import pytest
 
-from vem_project import __version__
-from vem_project.cli import main
-from vem_project.io import Volume, read_ome_zarr, write_ome_zarr
+from cdc26_ariza import __version__
+from cdc26_ariza.cli import main
+from cdc26_ariza.io import Volume, read_ome_zarr, write_ome_zarr
 
 
 @pytest.fixture
