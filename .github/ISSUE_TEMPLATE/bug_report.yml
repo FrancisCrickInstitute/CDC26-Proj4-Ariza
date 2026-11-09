@@ -24,7 +24,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: Output of `vem-project --version`
+      description: Output of `cdc26-ariza --version`
     validations:
       required: true
   - type: input

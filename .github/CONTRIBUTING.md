@@ -51,8 +51,8 @@ New to git? Try [Software Carpentry's git lesson](https://swcarpentry.github.io/
 ## One-time setup
 
 ```bash
-git clone https://github.com/ccp-volume-em/vem-project.git
-cd vem-project
+git clone https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza.git
+cd cdc26-ariza
 python -m venv .venv
 source .venv/bin/activate              # Windows: .venv\Scripts\activate
 python -c "import sys; print(sys.prefix)"   # should end in .venv
@@ -62,7 +62,7 @@ pytest                                 # everything should pass
 ```
 
 <!-- template-example:start -->
-> **Example address:** `ccp-volume-em/vem-project` is a made-up example
+> **Example address:** `FrancisCrickInstitute/CDC26-Proj4-Ariza` is a made-up example
 > project, so links and commands that use it don't work here. When you
 > create your own project from the template, setup (the `start-project`
 > skill) fills in your project's address automatically.
@@ -96,7 +96,7 @@ pytest                         # tests pass?
 ruff check . && ruff format .  # code tidy?
 git status                     # what changed?
 git diff                       # look at the changes
-git add src/vem_project/io.py tests/test_io_and_cli.py   # stage files by name
+git add src/cdc26_ariza/io.py tests/test_io_and_cli.py   # stage files by name
 git commit
 ```
 

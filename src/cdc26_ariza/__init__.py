@@ -7,6 +7,6 @@ from importlib.metadata import PackageNotFoundError, version
 
 try:
     # pyproject.toml is the single source of truth for the version.
-    __version__ = version("vem-project")
+    __version__ = version("cdc26-ariza")
 except PackageNotFoundError:  # running from a source tree that was never installed
     __version__ = "unknown"

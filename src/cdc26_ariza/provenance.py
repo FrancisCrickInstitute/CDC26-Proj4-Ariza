@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
-import vem_project
+import cdc26_ariza
 
 # Versions of the libraries that can change results.
 _TRACKED_PACKAGES = ("dask", "ngff-zarr", "numpy")
@@ -45,7 +45,7 @@ def write_provenance(
         The record that was written.
     """
     record = {
-        "software": {"name": "vem-project", "version": vem_project.__version__},
+        "software": {"name": "cdc26-ariza", "version": cdc26_ariza.__version__},
         "created": datetime.now(UTC).isoformat(timespec="seconds"),
         "parameters": parameters,
         "inputs": [str(p) for p in inputs],

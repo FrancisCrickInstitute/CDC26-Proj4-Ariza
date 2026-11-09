@@ -12,15 +12,15 @@ from pathlib import Path
 
 import yaml
 
-from vem_project import __version__
-from vem_project.io import read_ome_zarr
-from vem_project.measure import object_volumes
-from vem_project.provenance import write_provenance
+from cdc26_ariza import __version__
+from cdc26_ariza.io import read_ome_zarr
+from cdc26_ariza.measure import object_volumes
+from cdc26_ariza.provenance import write_provenance
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="vem-project", description="Measure objects in volume EM label images."
+        prog="cdc26-ariza", description="Measure objects in volume EM label images."
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)

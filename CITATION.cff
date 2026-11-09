@@ -3,7 +3,7 @@
 # the version in pyproject.toml (a test checks this).
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
-title: "vem-project"
+title: "cdc26-ariza"
 abstract: "One-line description of what this tool does for volume EM / CLEM data."
 type: software
 authors:
@@ -13,4 +13,4 @@ authors:
     affiliation: "Institute"
 version: "0.0.0"
 license: BSD-3-Clause
-repository-code: "https://github.com/ccp-volume-em/vem-project"
+repository-code: "https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza"

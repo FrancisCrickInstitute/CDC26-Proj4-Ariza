@@ -7,7 +7,7 @@
 > [issue](https://github.com/ccp-volume-em/vem-project-template/issues).
 <!-- template-status:end -->
 
-# vem-project
+# cdc26-ariza
 
 [![Tests](https://github.com/ccp-volume-em/vem-project-template/actions/workflows/tests.yml/badge.svg)](https://github.com/ccp-volume-em/vem-project-template/actions/workflows/tests.yml)
 
@@ -79,7 +79,7 @@ explains everything in plain language, including these steps.
 │   ├── update-guidance/     pull in changes to the CCP-volumeEM guide
 │   ├── update-from-template/ pull in later improvements to this template
 │   └── add-part/            add an optional part later (docs site, container, …)
-├── src/vem_project/       example package: OME-Zarr I/O, a measurement, a CLI
+├── src/cdc26_ariza/       example package: OME-Zarr I/O, a measurement, a CLI
 ├── fiji/                  example Fiji script, Groovy with Script Parameters (optional)
 ├── notebooks/             the project's own analysis, outputs stripped (optional)
 ├── tests/                 tests of the code (Python and Fiji)
@@ -159,11 +159,11 @@ packages don't interfere with others:
 ```bash
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-python -m pip install "vem-project @ git+https://github.com/ccp-volume-em/vem-project"
+python -m pip install "cdc26-ariza @ git+https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza"
 ```
 
 <!-- template-example:start -->
-> **Example address:** `ccp-volume-em/vem-project` is a made-up example
+> **Example address:** `FrancisCrickInstitute/CDC26-Proj4-Ariza` is a made-up example
 > project, so links and commands that use it don't work here. When you
 > create your own project from the template, setup (the `start-project`
 > skill) fills in your project's address automatically.
@@ -172,7 +172,7 @@ python -m pip install "vem-project @ git+https://github.com/ccp-volume-em/vem-pr
 Check it worked:
 
 ```bash
-vem-project --version
+cdc26-ariza --version
 ```
 <!-- --8<-- [end:install] -->
 
@@ -186,7 +186,7 @@ the objects in it:
 
 ```bash
 python examples/make_example_data.py
-vem-project measure examples/params.yml
+cdc26-ariza measure examples/params.yml
 ```
 
 The first command writes `data/example_labels.ome.zarr`: two box-shaped
@@ -203,11 +203,11 @@ Object 1 is 8 × 20 × 20 voxels of 1,024 nm³ each, so its volume should be
 ## Getting help
 
 Report bugs and ask for features in the
-[issue tracker](https://github.com/ccp-volume-em/vem-project/issues). For
+[issue tracker](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/issues). For
 general questions, use the [image.sc forum](https://forum.image.sc/).
 
 <!-- template-example:start -->
-> **Example address:** `ccp-volume-em/vem-project` is a made-up example
+> **Example address:** `FrancisCrickInstitute/CDC26-Proj4-Ariza` is a made-up example
 > project, so links and commands that use it don't work here. When you
 > create your own project from the template, setup (the `start-project`
 > skill) fills in your project's address automatically.
