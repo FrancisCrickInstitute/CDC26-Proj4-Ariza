@@ -41,6 +41,13 @@ Development (tests, CI and developer docs).
 
 ### Fixed
 
+- The view-and-crop notebook's viewer no longer stops responding to pan and
+  zoom after a few seconds in JupyterLab 4.4 and later. JupyterLab handles
+  widget messages on a separate kernel thread (a subshell), so the viewer
+  sometimes drew there and its draw scheduler was never woken.
+  `cdc26_ariza.viewer.keep_on_main_thread` moves that work back to the main
+  thread
+  ([#14](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/14)).
 - Saved crops, and other volumes written with `write_ome_zarr`, open in Fiji:
   they are now written as OME-Zarr 0.4 (Zarr v2) rather than 0.5 (Zarr v3),
   which Fiji's importer reported as "No container exists". `version="0.5"`
