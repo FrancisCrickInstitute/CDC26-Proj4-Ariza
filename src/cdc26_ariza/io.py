@@ -3,6 +3,11 @@
 OME-Zarr (also called NGFF) is the community format for large bioimaging
 data. Reading is lazy: you get a dask array, and voxels are only loaded from
 disk when a calculation needs them, so volumes larger than memory still work.
+
+URLs (such as WEBKNOSSOS Zarr links) work too. Their voxels are read with
+zarr-python, which fetches whole chunks, many at once: WEBKNOSSOS serves
+small uncompressed chunks and refuses requests for part of one, which
+ngff-zarr's own remote reader makes.
 """
 
 from __future__ import annotations
@@ -13,6 +18,16 @@ from pathlib import Path
 import dask.array as da
 import ngff_zarr as nz
 import numpy as np
+
+_URL_SCHEMES = ("http://", "https://")
+
+# How many chunk requests to a server run at once. WEBKNOSSOS chunks are tiny
+# (32^3 voxels), so round trips, not bandwidth, limit reading speed.
+REMOTE_CONCURRENCY = 64
+
+# Lazy reads of remote data group this many chunks along each in-plane axis
+# into one dask block, so a slice is a few dozen tasks rather than thousands.
+_BLOCK_CHUNKS = {"x": 8, "y": 8}
 
 
 @dataclass
@@ -65,21 +80,59 @@ def read_ome_zarr(path: str | Path, level: int = 0) -> Volume:
     Volume
         Lazy (dask) data with the voxel size and unit of that level.
     """
+    return read_pyramid(path)[level]
+
+
+def read_pyramid(path: str | Path) -> list[Volume]:
+    """Open every resolution level of an OME-Zarr image without loading it.
+
+    Reads the metadata once, so it is quicker than calling `read_ome_zarr`
+    for each level, which matters over a network.
+
+    Parameters
+    ----------
+    path : str or pathlib.Path
+        Local path or URL of the ``.ome.zarr`` store.
+
+    Returns
+    -------
+    list of Volume
+        One lazy volume per level, full resolution first.
+    """
     multiscales = nz.from_ngff_zarr(str(path))
-    image = multiscales.images[level]
-    spatial = [d for d in image.dims if d in ("z", "y", "x")]
-    units = {image.axes_units[d] for d in spatial} if image.axes_units else {None}
-    if len(units) != 1:
-        # Mixed units would silently corrupt volume calculations downstream.
-        raise ValueError(f"Spatial axes use different units: {image.axes_units}")
-    return Volume(
-        data=image.data,
-        dims=tuple(image.dims),
-        voxel_size={d: float(image.scale[d]) for d in spatial},
-        unit=units.pop() or "unknown",
-        name=image.name,
-        translation={d: float(image.translation[d]) for d in spatial},
+    remote = str(path).startswith(_URL_SCHEMES)
+    volumes = []
+    for image, dataset in zip(multiscales.images, multiscales.metadata.datasets, strict=True):
+        spatial = [d for d in image.dims if d in ("z", "y", "x")]
+        units = {image.axes_units[d] for d in spatial} if image.axes_units else {None}
+        if len(units) != 1:
+            # Mixed units would silently corrupt volume calculations downstream.
+            raise ValueError(f"Spatial axes use different units: {image.axes_units}")
+        data = _read_remote_level(str(path), dataset.path, image.dims) if remote else image.data
+        volumes.append(
+            Volume(
+                data=data,
+                dims=tuple(image.dims),
+                voxel_size={d: float(image.scale[d]) for d in spatial},
+                unit=units.pop() or "unknown",
+                name=image.name,
+                translation={d: float(image.translation[d]) for d in spatial},
+            )
+        )
+    return volumes
+
+
+def _read_remote_level(url: str, level_path: str, dims) -> da.Array:
+    """One pyramid level over HTTP as a lazy dask array, fetching whole chunks."""
+    import zarr
+
+    zarr.config.set({"async.concurrency": REMOTE_CONCURRENCY})
+    array = zarr.open_array(f"{url.rstrip('/')}/{level_path}", mode="r")
+    blocks = tuple(
+        min(size, chunk * _BLOCK_CHUNKS.get(d, 1))
+        for d, size, chunk in zip(dims, array.shape, array.chunks, strict=True)
     )
+    return da.from_zarr(array, chunks=blocks)
 
 
 def count_levels(path: str | Path) -> int:

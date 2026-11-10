@@ -20,10 +20,13 @@ classifiers = [
 ]
 dependencies = [
     "dask[array]",
-    # remote: reads OME-Zarr over https, e.g. WEBKNOSSOS Zarr links
+    # remote: reads OME-Zarr metadata over https, e.g. WEBKNOSSOS Zarr links
     "ngff-zarr[remote]",
     "numpy",
     "pyyaml",
+    # Read remote voxels whole-chunk: WEBKNOSSOS refuses partial (range) requests.
+    "zarr>=3",
+    "fsspec[http]",
 ]
 
 [project.optional-dependencies]

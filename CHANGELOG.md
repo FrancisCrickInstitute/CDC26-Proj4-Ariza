@@ -30,6 +30,13 @@ Development (tests, CI and developer docs).
   ([#4](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/4)).
 - Reading OME-Zarr over https (the `ngff-zarr[remote]` extra), and `ndv` and
   `ipywidgets` in the `notebooks` and `test` extras ([#4](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/4)).
+- WEBKNOSSOS Zarr links now read reliably and much faster: voxels come from
+  `zarr` and `fsspec[http]`, which fetch whole chunks many at a time, since
+  WEBKNOSSOS refuses requests for part of a chunk ("Range request not
+  supported"). `read_pyramid` opens every level from one metadata read, and
+  the view-and-crop notebook browses a whole level loaded into memory, so
+  moving around needs no network
+  ([#10](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/10)).
 
 ### Changed
 
