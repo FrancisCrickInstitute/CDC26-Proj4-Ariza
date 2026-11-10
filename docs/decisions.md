@@ -44,5 +44,4 @@ an AI assistant can draft the entry but shouldn't invent the reasoning.
   overlaps the box at all (one extra voxel at each edge).
 - **Effect on results:** a crop can differ by one voxel at each edge between
   edge rules. No earlier results depend on it.
-- **Decided by:** Martin Jones (units); edge rule pending. **Links:** pull
-  request to follow.
+- **Decided by:** Martin Jones (units); edge rule pending. **Links:** [#4](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/4).
