@@ -32,8 +32,9 @@ test = [
     "pytest", "pytest-cov", "tifffile", "nbclient", "ipykernel", "matplotlib", "ndv[jup]",
     "ipywidgets",
 ]
-# ndv is the interactive volume viewer; ipywidgets makes the crop sliders.
-notebooks = ["jupyterlab", "matplotlib", "ndv[jup]", "ipywidgets"]
+# ndv is the interactive volume viewer; ipywidgets makes the crop sliders;
+# ipykernel registers the .venv with a Jupyter that runs elsewhere, e.g. on NEMO.
+notebooks = ["jupyterlab", "ipykernel", "matplotlib", "ndv[jup]", "ipywidgets"]
 dev = ["cdc26-ariza[test,notebooks]", "pre-commit", "ruff"]
 
 [project.scripts]
