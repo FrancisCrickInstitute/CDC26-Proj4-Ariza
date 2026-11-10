@@ -59,22 +59,27 @@ More detail is in [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
 ## Quick start
 
-Make a small synthetic label volume and measure the objects in it:
+Open a volume from the WEBKNOSSOS server, look through it, and save a cropped
+box of it:
 
-```bash
-python examples/make_example_data.py
-cdc26-ariza measure examples/params.yml
-```
+1. Copy the **Zarr link** of the dataset layer you want from the team's list.
+   The link contains an access token: treat it like a password, and never
+   commit it or post it in public.
+2. Start Jupyter and open
+   [`notebooks/view_and_crop.ipynb`](notebooks/view_and_crop.ipynb):
 
-The first command writes `data/example_labels.ome.zarr`: two box-shaped
-objects with 8 × 8 × 16 nm voxels. The second measures them and writes:
+   ```bash
+   jupyter lab notebooks/view_and_crop.ipynb
+   ```
 
-- `results/example/object_volumes.csv`: the volume of each object in nm³;
-- `results/example/provenance.json`: the software version, parameters and
-  inputs that produced it.
+3. Run the cells from the top (*Run → Run All Cells*). The notebook asks you
+   to paste the link, so it is never saved in the notebook.
+4. Move the sliders to choose a box, in micrometres, and run the last cell to
+   save it to `results/crops/` as OME-Zarr. The crop keeps its voxel size and
+   its position in the original volume.
 
-Object 1 is 8 × 20 × 20 voxels of 1,024 nm³ each, so its volume should be
-3,276,800 nm³.
+To try the measurement example on synthetic data instead, see
+[`notebooks/README.md`](notebooks/README.md).
 
 ## Getting help
 
