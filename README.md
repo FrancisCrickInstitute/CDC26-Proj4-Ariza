@@ -142,7 +142,8 @@ box of it:
    to paste the link, so it is never saved in the notebook.
 4. Move the sliders to choose a box, in micrometres, and run the last cell to
    save it to `results/crops/` as OME-Zarr. The crop keeps its voxel size and
-   its position in the original volume.
+   its position in the original volume. To open it in Fiji, use *File →
+   Import → HDF5/N5/Zarr/OME-NGFF…*.
 
 To try the measurement example on synthetic data instead, see
 [`notebooks/README.md`](notebooks/README.md).

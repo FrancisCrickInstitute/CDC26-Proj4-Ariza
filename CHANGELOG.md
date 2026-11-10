@@ -38,6 +38,14 @@ Development (tests, CI and developer docs).
   moving around needs no network
   ([#10](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/10)).
 
+### Fixed
+
+- Saved crops, and other volumes written with `write_ome_zarr`, open in Fiji:
+  they are now written as OME-Zarr 0.4 (Zarr v2) rather than 0.5 (Zarr v3),
+  which Fiji's importer reported as "No container exists". `version="0.5"`
+  still writes the newer format
+  ([#12](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/12)).
+
 ### Changed
 
 - Installation instructions: separate routes for running notebooks, changing
