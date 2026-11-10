@@ -343,3 +343,8 @@ guidance/ (which gets overwritten by updates). -->
   `dl` group when first needed, never in the core dependencies, and CI tests
   them CPU-only; GPU tests use the `gpu` marker. On NEMO, Python comes from
   `module load Python/3.12.3-GCCcore-13.3.0` (3.11 modules also exist).
+- WEBKNOSSOS Zarr links serve tiny (32³), uncompressed chunks and refuse HTTP
+  range requests. `read_ome_zarr` reads their voxels with zarr-python over
+  fsspec, which fetches whole chunks; ngff-zarr's own remote reader fails
+  with "Range request not supported". Keep it that way, and expect each
+  chunk to cost a network round trip: browse a level loaded into memory.
