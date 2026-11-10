@@ -27,4 +27,13 @@ Development (tests, CI and developer docs).
 - Reading OME-Zarr over https (the `ngff-zarr[remote]` extra), and `ndv` and
   `ipywidgets` in the `notebooks` and `test` extras ([#4](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/4)).
 
+### Changed
+
+- Installation instructions: separate routes for running notebooks, changing
+  the code, and NEMO (Python module, keeping the `.venv` out of the home
+  directory, registering it as a Jupyter kernel), and why the project uses
+  `pip` and a `.venv` rather than conda. `ipykernel` is now in the
+  `notebooks` extra, for registering the kernel
+  ([#7](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/7)).
+
 [Unreleased]: https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/commits/main

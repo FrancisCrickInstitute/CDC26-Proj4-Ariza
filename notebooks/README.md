@@ -31,10 +31,16 @@ Object 1 is 8 × 20 × 20 voxels of 1,024 nm³ each, so its volume should be
 
 ## Run them
 
+Install the project with its notebook packages, as described in the
+[main README](../README.md#installation), then start Jupyter:
+
 ```bash
-python -m pip install -e ".[notebooks]"
+source .venv/bin/activate
 jupyter lab
 ```
+
+On NEMO, register the `.venv` as a Jupyter kernel once and choose it in each
+notebook: see [On NEMO](../README.md#on-nemo).
 
 ## Good habits
 

@@ -25,6 +25,7 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 .venv/
+.pip-cache/
 venv/
 build/
 dist/
