@@ -36,6 +36,24 @@ def test_pyramid_level_has_larger_voxels(labels_zarr):
     assert read_ome_zarr(path, level=1).voxel_size == {"z": 60.0, "y": 10.0, "x": 10.0}
 
 
+def test_writes_ome_zarr_0_4_as_zarr_v2_for_fiji(labels_zarr):
+    # Fiji's N5/Zarr importer finds a Zarr v2 group by its .zgroup file; a
+    # Zarr v3 store (zarr.json) gives "no container exists".
+    path, _ = labels_zarr
+    assert (path / ".zgroup").exists()
+    assert not (path / "zarr.json").exists()
+    attrs = json.loads((path / ".zattrs").read_text())
+    assert attrs["multiscales"][0]["version"] == "0.4"
+
+
+def test_can_still_write_ome_zarr_0_5(tmp_path):
+    path = tmp_path / "v05.ome.zarr"
+    labels = np.arange(2 * 4 * 4, dtype=np.uint16).reshape(2, 4, 4)
+    write_ome_zarr(Volume(labels, ("z", "y", "x"), {"z": 2, "y": 1, "x": 1}), path, version="0.5")
+    assert json.loads((path / "zarr.json").read_text())["zarr_format"] == 3
+    np.testing.assert_array_equal(read_ome_zarr(path).data.compute(), labels)
+
+
 def test_refuses_to_overwrite(labels_zarr):
     path, labels = labels_zarr
     with pytest.raises(FileExistsError):

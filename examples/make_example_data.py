@@ -44,7 +44,8 @@ def write_ome_zarr(labels: np.ndarray, path: Path) -> None:
     # The label method keeps label values when downsampling, rather than
     # averaging them into values that aren't labels.
     multiscales = nz.to_multiscales(image, scale_factors=[2], method=nz.Methods.ITKWASM_LABEL_IMAGE)
-    nz.to_ngff_zarr(str(path), multiscales)
+    # OME-Zarr 0.4 (Zarr v2), so Fiji can open it too.
+    nz.to_ngff_zarr(str(path), multiscales, version="0.4")
 
 
 def write_tiff(labels: np.ndarray, path: Path) -> None:
