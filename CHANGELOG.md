@@ -25,6 +25,15 @@ Development (tests, CI and developer docs).
   position. `Volume` now has a `translation`, read from and written to
   OME-Zarr, and `count_levels` gives the number of pyramid levels.
 - Reading OME-Zarr over https (the `ngff-zarr[remote]` extra), and `ndv` and
-  `ipywidgets` in the `notebooks` and `test` extras ([#4](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/4)).
+  `ipywidgets` in the `notebooks` and `test` extras, and `ipykernel` in
+  `notebooks` ([#4](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/4)).
+
+### Changed
+
+- Installation instructions: separate routes for running notebooks, changing
+  the code, and NEMO (Python module, keeping the `.venv` out of the home
+  directory, registering it as a Jupyter kernel), and why the project uses
+  `pip` and a `.venv` rather than conda
+  ([#4](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/4)).
 
 [Unreleased]: https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/commits/main

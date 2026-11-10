@@ -28,6 +28,9 @@ What's left to do, most important first. Finished work moves to
 
 ## Later
 
+- [ ] When the first deep learning model is needed: an optional `dl` group in
+      `pyproject.toml` (PyTorch from pip), CPU-only PyTorch in CI, and GPU
+      tests marked `gpu`. See *Project-specific notes* in AGENTS.md.
 - [ ] Fill in the team's names in `CITATION.cff`.
 - [ ] Replace the example code, notebook and Fiji script with the project's
       own once there is some.
