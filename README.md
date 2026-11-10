@@ -37,16 +37,39 @@ guide recommends. Adapt it, or delete it once the project has its own code.
 
 ## Installation
 
-You need Python 3.11 or newer. Use a virtual environment, so this project's
-packages don't interfere with others:
+Everyone uses the same set of packages, listed in
+[`pyproject.toml`](pyproject.toml), installed with `pip` into a *virtual
+environment*: a folder (`.venv`) holding this project's own Python packages,
+so they don't interfere with anything else on your computer. There are no
+per-person requirements or conda files. To try a package just for yourself,
+`pip install` it into your `.venv`. If a notebook or script others will run
+needs it, add it to `pyproject.toml` in a pull request.
+
+You need **Python 3.11 or newer**. Check with `python3 --version`. If you
+don't have it, install it from [python.org](https://www.python.org/downloads/);
+on NEMO, see [below](#on-nemo).
+
+### On your own computer
 
 ```bash
 git clone https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza.git
 cd CDC26-Proj4-Ariza
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
+python -m pip install -e ".[notebooks]"
+```
+
+Then `jupyter lab` opens Jupyter in your browser. Run
+`source .venv/bin/activate` again in each new terminal before using the
+project.
+
+**To change the code** (rather than only run notebooks), install the
+development tools too, which include everything above:
+
+```bash
 python -m pip install -e ".[dev]"
-pre-commit install
+pre-commit install               # checks each commit; blocks commits on main
+pytest                           # everything should pass
 ```
 
 Check it worked:
@@ -54,6 +77,49 @@ Check it worked:
 ```bash
 cdc26-ariza --version
 ```
+
+### On NEMO
+
+Load Python first, and make the `.venv` in your lab's working space rather
+than your home directory: the environment and pip's download cache can grow
+to several GB (more with deep learning libraries), and home directories have
+small quotas. Replace the path below with your own working folder.
+
+```bash
+module load Python/3.12.3-GCCcore-13.3.0
+cd /path/to/your/working/space
+git clone https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza.git
+cd CDC26-Proj4-Ariza
+export PIP_CACHE_DIR=$PWD/.pip-cache    # keep pip's cache out of your home too
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[notebooks]"
+```
+
+NEMO's own Jupyter can't see this `.venv` until you register it as a
+*kernel* (the Python that runs a notebook's cells). Do this once:
+
+```bash
+python -m ipykernel install --user --name cdc26-ariza --display-name "CDC26 Ariza"
+```
+
+Then, in Jupyter on NEMO, choose the **CDC26 Ariza** kernel (*Kernel → Change
+Kernel*). If a notebook says `ModuleNotFoundError: No module named
+'cdc26_ariza'`, it is using a different kernel.
+
+### Notes
+
+- **Using `uv`?** That's fine, but a `.venv` made by `uv venv` has no `pip` in
+  it, so install with `uv pip install -e ".[notebooks]"` instead of
+  `python -m pip install`.
+- **Why not conda?** Every package this project uses, including deep learning
+  libraries such as PyTorch, installs with `pip` (PyTorch's Linux wheels bring
+  their own CUDA, so you only need the GPU driver NEMO already has). Mixing
+  conda and pip in one environment causes hard-to-debug breakage, so use one
+  tool.
+- **Deep learning:** when the project needs PyTorch or similar, it will go in
+  its own optional group (`.[dl]`), so people who only view and crop volumes
+  don't download several GB they don't use.
 
 More detail is in [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 

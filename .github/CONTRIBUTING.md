@@ -61,6 +61,10 @@ pre-commit install                     # checks each commit; blocks commits on m
 pytest                                 # everything should pass
 ```
 
+On NEMO, load Python and make the `.venv` in your working space first: see
+[On NEMO](../README.md#on-nemo) in the README. If you made the `.venv` with
+`uv`, use `uv pip install` in place of `python -m pip install`.
+
 ## Making a change
 
 ### 1. Start from an issue and the latest `main`
