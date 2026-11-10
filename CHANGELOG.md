@@ -20,19 +20,21 @@ Development (tests, CI and developer docs).
 - `notebooks/view_and_crop.ipynb`: opens a WEBKNOSSOS Zarr link (pasted when
   run, never saved), shows the volume in the ndv viewer (opening on the middle
   slice, with contrast from percentiles so empty edges and very bright voxels
-  don't leave it black, and browsing a whole level loaded into memory, so
-  moving around needs no network), and saves a box
+  don't leave it black), and saves a box
   chosen in micrometres as OME-Zarr. It replaces the README's Quick start;
   the measurement example moved to `notebooks/README.md`.
 - `cdc26_ariza.crop`: crop a volume to a box in physical units, keeping its
   position. `Volume` now has a `translation`, read from and written to
   OME-Zarr, and `count_levels` gives the number of pyramid levels.
-- Reading OME-Zarr over https: metadata with `ngff-zarr[remote]`, voxels with
-  `zarr` and `fsspec[http]`, which fetch whole chunks many at a time, since
-  WEBKNOSSOS refuses requests for part of a chunk
-  ([#10](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/10)).
-  `read_pyramid` opens every level from one metadata read. Also `ndv` and
+- Reading OME-Zarr over https (the `ngff-zarr[remote]` extra), and `ndv` and
   `ipywidgets` in the `notebooks` and `test` extras ([#4](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/4)).
+- WEBKNOSSOS Zarr links now read reliably and much faster: voxels come from
+  `zarr` and `fsspec[http]`, which fetch whole chunks many at a time, since
+  WEBKNOSSOS refuses requests for part of a chunk ("Range request not
+  supported"). `read_pyramid` opens every level from one metadata read, and
+  the view-and-crop notebook browses a whole level loaded into memory, so
+  moving around needs no network
+  ([#10](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/10)).
 
 ### Changed
 
