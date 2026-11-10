@@ -16,9 +16,6 @@ What's left to do, most important first. Finished work moves to
 - [ ] Try `notebooks/view_and_crop.ipynb` in Jupyter on NEMO: the ndv viewer
       draws on the server, which may be slow without a GPU. If it is,
       consider vizarr, which draws in the browser.
-- [ ] Viewer speed on the real volumes: level 2 of the image layer is
-      1024 × 1024 × 1543 voxels, and each slice may download a whole slab of
-      chunks. Choose `VIEW_LEVEL`'s default from the layer's chunk size.
 - [ ] Show segmentation layers in the notebook with a label colour map:
       `uint32` label IDs look almost black in grey.
 - [ ] Keep access tokens out of git: a git-ignored `.env` with a committed
