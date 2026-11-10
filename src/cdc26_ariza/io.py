@@ -36,6 +36,9 @@ class Volume:
         ``"nanometer"``.
     name : str
         Short name stored in the OME-Zarr metadata.
+    translation : dict of str to float, optional
+        Position of the first voxel along each spatial axis, in `unit`. A crop
+        keeps its position in the original volume this way. None means 0.
     """
 
     data: da.Array | np.ndarray
@@ -43,6 +46,7 @@ class Volume:
     voxel_size: dict[str, float]
     unit: str = "nanometer"
     name: str = "image"
+    translation: dict[str, float] | None = None
 
 
 def read_ome_zarr(path: str | Path, level: int = 0) -> Volume:
@@ -74,7 +78,24 @@ def read_ome_zarr(path: str | Path, level: int = 0) -> Volume:
         voxel_size={d: float(image.scale[d]) for d in spatial},
         unit=units.pop() or "unknown",
         name=image.name,
+        translation={d: float(image.translation[d]) for d in spatial},
     )
+
+
+def count_levels(path: str | Path) -> int:
+    """Number of resolution levels in an OME-Zarr image pyramid.
+
+    Parameters
+    ----------
+    path : str or pathlib.Path
+        Local path or URL of the ``.ome.zarr`` store.
+
+    Returns
+    -------
+    int
+        How many levels there are; valid levels are 0 to this number minus 1.
+    """
+    return len(nz.from_ngff_zarr(str(path)).images)
 
 
 def write_ome_zarr(
@@ -106,6 +127,7 @@ def write_ome_zarr(
         volume.data,
         dims=list(volume.dims),
         scale=volume.voxel_size,
+        translation=volume.translation,
         axes_units={d: volume.unit for d in volume.voxel_size},
         name=volume.name,
     )
