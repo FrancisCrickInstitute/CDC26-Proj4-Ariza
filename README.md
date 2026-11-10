@@ -140,8 +140,10 @@ box of it:
 
 3. Run the cells from the top (*Run → Run All Cells*). The notebook asks you
    to paste the link, so it is never saved in the notebook.
-4. Move the sliders to choose a box, in micrometres, and run the last cell to
-   save it to `results/crops/` as OME-Zarr. The crop keeps its voxel size and
+4. Zoom and pan the viewer to the region you want, and move it to the slice
+   at the centre of the box. Then run the crop cell: the box starts from what
+   the viewer shows. Fine-tune it with the sliders, in micrometres, and run
+   the last cell to save it to `results/crops/` as OME-Zarr. The crop keeps its voxel size and
    its position in the original volume. To open it in Fiji, use *File →
    Import → HDF5/N5/Zarr/OME-NGFF…*.
 

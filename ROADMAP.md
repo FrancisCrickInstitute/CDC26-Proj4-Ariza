@@ -16,6 +16,9 @@ What's left to do, most important first. Finished work moves to
 - [ ] Try `notebooks/view_and_crop.ipynb` in Jupyter on NEMO: the ndv viewer
       draws on the server, which may be slow without a GPU. If it is,
       consider vizarr, which draws in the browser.
+- [ ] Saving a crop that is one voxel thick along any axis fails while
+      making its pyramid ("The overlapping depth 2 is larger than your array
+      1"). `write_ome_zarr` should skip downsampling along such axes, or warn.
 - [ ] Show segmentation layers in the notebook with a label colour map:
       `uint32` label IDs look almost black in grey.
 - [ ] Keep access tokens out of git: a git-ignored `.env` with a committed
