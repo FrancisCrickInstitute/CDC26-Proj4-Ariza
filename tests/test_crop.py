@@ -3,7 +3,13 @@
 import numpy as np
 import pytest
 
-from cdc26_ariza.crop import convert_length, crop, crop_slices, physical_extent
+from cdc26_ariza.crop import (
+    bounds_from_indices,
+    convert_length,
+    crop,
+    crop_slices,
+    physical_extent,
+)
 from cdc26_ariza.io import Volume, count_levels, read_ome_zarr, write_ome_zarr
 
 
@@ -47,6 +53,22 @@ def test_crop_keeps_voxels_from_start_up_to_end(volume):
     assert cropped.unit == "nanometer"
     # The first kept voxel is at z = 2.0 µm and y = 0.5 µm.
     assert cropped.translation == pytest.approx({"z": 2000.0, "y": 500.0, "x": 0.0})
+
+
+def test_bounds_from_indices(volume):
+    # z voxels 2 to 4.5 are at 1.0 + 2 x 0.5 = 2.0 and 1.0 + 4.5 x 0.5 = 3.25 µm.
+    # x is given end first: voxels 3 and 1.5 are at 0.75 and 0.375 µm.
+    bounds = bounds_from_indices(volume, {"z": (2, 4.5), "x": (3, 1.5)})
+    assert bounds == {"z": pytest.approx((2.0, 3.25)), "x": pytest.approx((0.375, 0.75))}
+    # In nanometres, the same z box is 2000 to 3250 nm.
+    assert bounds_from_indices(volume, {"z": (2, 4.5)}, "nanometer")["z"] == pytest.approx(
+        (2000, 3250)
+    )
+
+
+def test_bounds_from_indices_stay_inside_the_volume(volume):
+    # y has 20 voxels, from 0 to 4.75 µm: -3 and 40 are clipped to those.
+    assert bounds_from_indices(volume, {"y": (-3, 40)})["y"] == pytest.approx((0.0, 4.75))
 
 
 def test_bounds_on_a_voxel_boundary_despite_rounding():

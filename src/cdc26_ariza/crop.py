@@ -73,6 +73,42 @@ def physical_extent(volume: Volume, unit: str = "micrometer") -> dict[str, tuple
     return extent
 
 
+def bounds_from_indices(
+    volume: Volume, indices: Mapping[str, tuple[float, float]], unit: str = "micrometer"
+) -> dict[str, tuple[float, float]]:
+    """The physical box between two voxel positions along each axis.
+
+    The inverse of `crop_slices`, for turning what a viewer shows (which it
+    gives in voxels) into a box that means the same region at every level.
+
+    Parameters
+    ----------
+    volume : Volume
+        The volume the indices refer to.
+    indices : mapping of str to (float, float)
+        Start and end along each axis, in voxels, where voxel i is centred at
+        i. They can be fractional and in either order.
+    unit : str
+        Unit of the returned bounds, as an OME-Zarr unit name.
+
+    Returns
+    -------
+    dict of str to (float, float)
+        Start and end position along each axis, in `unit`, kept within the
+        first and last voxel of the volume.
+    """
+    extent = physical_extent(volume, unit)
+    bounds = {}
+    for axis, ends in indices.items():
+        first, last = extent[axis]
+        positions = (
+            convert_length(_origin(volume, axis) + i * volume.voxel_size[axis], volume.unit, unit)
+            for i in sorted(ends)
+        )
+        bounds[axis] = tuple(min(max(p, first), last) for p in positions)
+    return bounds
+
+
 def crop_slices(
     volume: Volume, bounds: Mapping[str, tuple[float, float]], unit: str = "micrometer"
 ) -> dict[str, slice]:
