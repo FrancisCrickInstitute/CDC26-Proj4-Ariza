@@ -29,6 +29,11 @@ REMOTE_CONCURRENCY = 64
 # into one dask block, so a slice is a few dozen tasks rather than thousands.
 _BLOCK_CHUNKS = {"x": 8, "y": 8}
 
+# OME-Zarr version written by default. 0.4 is stored as Zarr v2, which Fiji's
+# N5/Zarr importer, BigDataViewer and WEBKNOSSOS read; 0.5 (Zarr v3) is newer
+# and Fiji reports "no container exists" for it.
+OME_ZARR_VERSION = "0.4"
+
 
 @dataclass
 class Volume:
@@ -156,6 +161,7 @@ def write_ome_zarr(
     path: str | Path,
     scale_factors: list[int] | None = None,
     labels: bool = False,
+    version: str = OME_ZARR_VERSION,
 ) -> None:
     """Write a volume as OME-Zarr with a multiscale pyramid.
 
@@ -172,6 +178,9 @@ def write_ome_zarr(
     labels : bool
         Set to True for segmentations, so downsampling keeps label values
         rather than averaging them into values that are not labels.
+    version : str
+        OME-Zarr version to write. The default, ``"0.4"`` (Zarr v2), opens in
+        Fiji; ``"0.5"`` (Zarr v3) suits newer tools only.
     """
     path = Path(path)
     if path.exists():
@@ -186,4 +195,4 @@ def write_ome_zarr(
     )
     method = nz.Methods.ITKWASM_LABEL_IMAGE if labels else nz.Methods.ITKWASM_GAUSSIAN
     multiscales = nz.to_multiscales(image, scale_factors=scale_factors or [2], method=method)
-    nz.to_ngff_zarr(str(path), multiscales)
+    nz.to_ngff_zarr(str(path), multiscales, version=version)
