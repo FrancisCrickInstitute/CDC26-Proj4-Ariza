@@ -18,7 +18,9 @@ Development (tests, CI and developer docs).
   guidance for people new to coding and GitHub
   ([#1](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/1)).
 - `notebooks/view_and_crop.ipynb`: opens a WEBKNOSSOS Zarr link (pasted when
-  run, never saved), shows the volume in the ndv viewer, and saves a box
+  run, never saved), shows the volume in the ndv viewer (opening on the middle
+  slice, with contrast from percentiles so empty edges and very bright voxels
+  don't leave it black), and saves a box
   chosen in micrometres as OME-Zarr. It replaces the README's Quick start;
   the measurement example moved to `notebooks/README.md`.
 - `cdc26_ariza.crop`: crop a volume to a box in physical units, keeping its
