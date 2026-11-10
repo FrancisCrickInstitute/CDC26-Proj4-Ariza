@@ -7,9 +7,14 @@ What's left to do, most important first. Finished work moves to
 
 - [ ] Protect `main` on GitHub with `.github/rulesets/main.json`, requiring
       one approving review, once this setup is merged.
-- [ ] Data access: a shared loader that reads volumes from the Hamburg
-      WEBKNOSSOS server or the TIFF stacks on NEMO, with a dataset catalogue
-      in `data/`, and `data/README.md` describing both sources.
+- [ ] Data access: `read_ome_zarr` reads WEBKNOSSOS Zarr links, but there is
+      no reader for the TIFF stacks on NEMO yet, no dataset catalogue in
+      `data/`, and `data/README.md` doesn't describe either source.
+- [ ] Confirm the crop edge rule in [docs/decisions.md](docs/decisions.md)
+      (keep voxels whose centre lies inside the box).
+- [ ] Try `notebooks/view_and_crop.ipynb` in Jupyter on NEMO: the ndv viewer
+      draws on the server, which may be slow without a GPU. If it is,
+      consider vizarr, which draws in the browser.
 - [ ] Keep access tokens out of git: a git-ignored `.env` with a committed
       `.env.example`, and a secret check (gitleaks) before each commit as
       well as on GitHub.

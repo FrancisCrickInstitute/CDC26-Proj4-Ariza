@@ -17,5 +17,14 @@ Development (tests, CI and developer docs).
   command-line tool), an example Fiji script, an example notebook, and
   guidance for people new to coding and GitHub
   ([#1](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/1)).
+- `notebooks/view_and_crop.ipynb`: opens a WEBKNOSSOS Zarr link (pasted when
+  run, never saved), shows the volume in the ndv viewer, and saves a box
+  chosen in micrometres as OME-Zarr. It replaces the README's Quick start;
+  the measurement example moved to `notebooks/README.md`.
+- `cdc26_ariza.crop`: crop a volume to a box in physical units, keeping its
+  position. `Volume` now has a `translation`, read from and written to
+  OME-Zarr, and `count_levels` gives the number of pyramid levels.
+- Reading OME-Zarr over https (the `ngff-zarr[remote]` extra), and `ndv` and
+  `ipywidgets` in the `notebooks` and `test` extras.
 
 [Unreleased]: https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/commits/main
