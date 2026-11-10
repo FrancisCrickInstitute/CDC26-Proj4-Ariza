@@ -6,7 +6,28 @@ don't replace it.
 
 | Notebook | What it does |
 | --- | --- |
+| [`view_and_crop.ipynb`](view_and_crop.ipynb) | Opens a WEBKNOSSOS Zarr link, shows the volume in a viewer, and saves a cropped box |
 | [`example_measure.ipynb`](example_measure.ipynb) | Measures the example volume and plots the object volumes |
+
+## The measurement example
+
+Make a small synthetic label volume and measure the objects in it, from the
+command line:
+
+```bash
+python examples/make_example_data.py
+cdc26-ariza measure examples/params.yml
+```
+
+The first command writes `data/example_labels.ome.zarr`: two box-shaped
+objects with 8 × 8 × 16 nm voxels. The second measures them and writes:
+
+- `results/example/object_volumes.csv`: the volume of each object in nm³;
+- `results/example/provenance.json`: the software version, parameters and
+  inputs that produced it.
+
+Object 1 is 8 × 20 × 20 voxels of 1,024 nm³ each, so its volume should be
+3,276,800 nm³. `example_measure.ipynb` does the same in a notebook.
 
 ## Run them
 

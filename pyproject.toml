@@ -20,15 +20,20 @@ classifiers = [
 ]
 dependencies = [
     "dask[array]",
-    "ngff-zarr",
+    # remote: reads OME-Zarr over https, e.g. WEBKNOSSOS Zarr links
+    "ngff-zarr[remote]",
     "numpy",
     "pyyaml",
 ]
 
 [project.optional-dependencies]
-# nbclient, ipykernel and matplotlib run the example notebook in the tests.
-test = ["pytest", "pytest-cov", "tifffile", "nbclient", "ipykernel", "matplotlib"]
-notebooks = ["jupyterlab", "matplotlib"]
+# nbclient, ipykernel, matplotlib, ndv and ipywidgets run the notebooks in the tests.
+test = [
+    "pytest", "pytest-cov", "tifffile", "nbclient", "ipykernel", "matplotlib", "ndv[jup]",
+    "ipywidgets",
+]
+# ndv is the interactive volume viewer; ipywidgets makes the crop sliders.
+notebooks = ["jupyterlab", "matplotlib", "ndv[jup]", "ipywidgets"]
 dev = ["cdc26-ariza[test,notebooks]", "pre-commit", "ruff"]
 
 [project.scripts]
