@@ -49,6 +49,12 @@ Development (tests, CI and developer docs).
 
 ### Changed
 
+- The view-and-crop notebook starts the crop box from what the viewer shows:
+  the x and y on screen, and a z range centred on the current slice. Browse
+  to the region in the full view, then fine-tune the box with the sliders.
+  `cdc26_ariza.crop.bounds_from_indices` turns voxel positions into a
+  physical box for this
+  ([#13](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/13)).
 - Installation instructions: separate routes for running notebooks, changing
   the code, and NEMO (Python module, keeping the `.venv` out of the home
   directory, registering it as a Jupyter kernel), and why the project uses
