@@ -6,9 +6,13 @@ message: "If you use this software, please cite it as below."
 title: "Crick Data Challenge 2026: Project 4"
 abstract: "A repository for work on Project 4 at the Crick Data Challenge 2026."
 type: software
-# Replace this entry with each team member (family-names, given-names, and
+# Add each team member above the team entry (family-names, given-names, and
 # optionally orcid and affiliation). People only: never an AI tool.
 authors:
+  - family-names: "Jones"
+    given-names: "Martin"
+    affiliation: "Electron Microscopy Science Technology Platform, The Francis Crick Institute"
+    orcid: "https://orcid.org/0000-0003-0994-5652"
   - name: "Crick Data Challenge 2026 Project 4 team"
 version: "0.0.0"
 license: BSD-3-Clause
