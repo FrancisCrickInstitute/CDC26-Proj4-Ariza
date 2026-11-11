@@ -27,10 +27,9 @@ example = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(example)
 
 
-def test_view_and_crop_notebook_saves_object_1(tmp_path):
+def run_notebook(tmp_path, extra_params=""):
+    """Run the notebook on the example labels, cropping object 1, viewer off."""
     example.main(tmp_path)
-    output = tmp_path / "crop.ome.zarr"
-
     nb = nbformat.read(NOTEBOOK, as_version=4)
     params = next(c for c in nb.cells if c.cell_type == "code" and "URL = None" in c.source)
     # Object 1 fills voxels z 4-11, y 10-29, x 10-29. With 16 nm slices and
@@ -39,12 +38,17 @@ def test_view_and_crop_notebook_saves_object_1(tmp_path):
 URL = {str(tmp_path / "example_labels.ome.zarr")!r}
 CROP = {{"z": (0.064, 0.192), "y": (0.08, 0.24), "x": (0.08, 0.24)}}
 IS_LABELS = True
-OUTPUT = Path({str(output)!r})
 SHOW_VIEWER = False
+{extra_params}
 """
     nbclient.NotebookClient(
         nb, timeout=300, kernel_name="python3", resources={"metadata": {"path": NOTEBOOK.parent}}
     ).execute()
+
+
+def test_view_and_crop_notebook_saves_object_1(tmp_path):
+    output = tmp_path / "chosen folder" / "object1.ome.zarr"
+    run_notebook(tmp_path, f"OUTPUT_DIR = {str(output.parent)!r}\nOUTPUT_NAME = 'object1.ome.zarr'")
 
     saved = read_ome_zarr(output)
     data = saved.data.compute()
@@ -54,3 +58,10 @@ SHOW_VIEWER = False
     # The first voxel kept is z 4, y 10, x 10: 4 x 16 = 64 nm and 10 x 8 = 80 nm.
     assert saved.translation == pytest.approx({"z": 64.0, "y": 80.0, "x": 80.0})
     assert np.issubdtype(data.dtype, np.integer)
+
+
+def test_output_folder_can_come_from_the_environment(tmp_path, monkeypatch):
+    # The kernel inherits the test's environment variables.
+    monkeypatch.setenv("CDC26_PROJ4_CROPS_DIR", str(tmp_path / "project storage"))
+    run_notebook(tmp_path)
+    assert read_ome_zarr(tmp_path / "project storage" / "crop.ome.zarr").data.shape == (8, 20, 20)
