@@ -6,7 +6,7 @@ don't replace it.
 
 | Notebook | What it does |
 | --- | --- |
-| [`view_and_crop.ipynb`](view_and_crop.ipynb) | Opens a WEBKNOSSOS Zarr link, shows the volume in a viewer, and saves a cropped box |
+| [`view_and_crop.ipynb`](view_and_crop.ipynb) | Opens a WEBKNOSSOS Zarr link, shows the volume in a viewer, saves a cropped box, and explains how to open the crop in Fiji |
 | [`example_measure.ipynb`](example_measure.ipynb) | Measures the example volume and plots the object volumes |
 
 ## The measurement example
