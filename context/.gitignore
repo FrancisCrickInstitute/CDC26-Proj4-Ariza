@@ -1,0 +1,3 @@
+# Papers stay on your own machine: many are over the 1 MB limit, and
+# publisher PDFs may not be ours to share. List them in README.md instead.
+*.pdf
