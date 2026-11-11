@@ -24,7 +24,7 @@ the technical parts for you. The team talks on Slack in `#proj4-ariza`.
 ├── tests/                 tests of the code (Python and Fiji)
 │   └── repository/          the template's checks on the repository itself
 ├── examples/              how to run it, and test data for Python and Fiji
-├── docs/                  the decision log: why each scientific choice was made
+├── docs/                  the decision log (why each scientific choice was made), and installing with conda
 └── .github/               how to contribute (CONTRIBUTING.md) and review (REVIEWING.md),
                            checks that run on GitHub, and maintenance scripts (tools/)
 ```
@@ -58,6 +58,9 @@ so they don't interfere with anything else on your computer. There are no
 per-person requirements or conda files. To try a package just for yourself,
 `pip install` it into your `.venv`. If a notebook or script others will run
 needs it, add it to `pyproject.toml` in a pull request.
+
+**Already use conda?** That works for running the notebooks too: see
+[Installing with conda](docs/install-with-conda.md).
 
 You need **Python 3.11 or newer**. Check with `python3 --version`. If you
 don't have it, install it from [python.org](https://www.python.org/downloads/);
@@ -126,11 +129,14 @@ Kernel*). If a notebook says `ModuleNotFoundError: No module named
 - **Using `uv`?** That's fine, but a `.venv` made by `uv venv` has no `pip` in
   it, so install with `uv pip install -e ".[notebooks]"` instead of
   `python -m pip install`.
-- **Why not conda?** Every package this project uses, including deep learning
-  libraries such as PyTorch, installs with `pip` (PyTorch's Linux wheels bring
-  their own CUDA, so you only need the GPU driver NEMO already has). Mixing
-  conda and pip in one environment causes hard-to-debug breakage, so use one
-  tool.
+- **Prefer conda?** You can use a conda environment instead of a `.venv` to
+  run the notebooks: see [Installing with conda](docs/install-with-conda.md).
+  Conda provides Python, and `pip` still installs the project's packages, so
+  everyone has the same ones. The `.venv` route above is the main one, and
+  the one to use if you'll change the code: every package this project uses,
+  including deep learning libraries such as PyTorch, installs with `pip`
+  (PyTorch's Linux wheels bring their own CUDA, so you only need the GPU
+  driver NEMO already has).
 - **Deep learning:** when the project needs PyTorch or similar, it will go in
   its own optional group (`.[dl]`), so people who only view and crop volumes
   don't download several GB they don't use.
