@@ -80,6 +80,11 @@ Development (tests, CI and developer docs).
 
 ### Development
 
+- `docs/install-with-conda.md`: how to install and use the project in a conda
+  environment, for people who already use conda. Conda provides Python and
+  `pip` installs the packages, so `pyproject.toml` stays the one list of
+  packages. The `.venv` route stays the main one, and the one for developers
+  ([#21](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/21)).
 - README: describe what each module of the `cdc26_proj4` package does, now
   that it reads WEBKNOSSOS links, crops and writes Fiji-readable OME-Zarr as
   well as measuring. The view-and-crop notebook ends with how to open the
