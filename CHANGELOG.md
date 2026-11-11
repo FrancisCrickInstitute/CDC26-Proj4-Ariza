@@ -48,6 +48,9 @@ Development (tests, CI and developer docs).
   `cdc26_ariza.viewer.keep_on_main_thread` moves that work back to the main
   thread
   ([#14](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/14)).
+  This works around a bug in `jupyter_rfb`/`rendercanvas`, not yet reported
+  upstream; the ROADMAP has the details. Without the fix, setting
+  JupyterLab's *Kernel Comms over subshells* to *Disabled* also stops it.
 - Saved crops, and other volumes written with `write_ome_zarr`, open in Fiji:
   they are now written as OME-Zarr 0.4 (Zarr v2) rather than 0.5 (Zarr v3),
   which Fiji's importer reported as "No container exists". `version="0.5"`

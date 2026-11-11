@@ -41,3 +41,25 @@ What's left to do, most important first. Finished work moves to
 - [ ] Fill in the team's names in `CITATION.cff` ([#3](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/issues/3)).
 - [ ] Replace the example code, notebook and Fiji script with the project's
       own once there is some.
+- [ ] If the viewer freezes again, or to remove the workaround in
+      `cdc26_ariza.viewer.keep_on_main_thread` (from
+      [#14](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/14)),
+      report the bug upstream to `jupyter_rfb` (and `rendercanvas`). Not
+      reported yet. What we found, with JupyterLab 4.6.6, ipykernel 7.4.0,
+      jupyter_rfb 1.0.2, rendercanvas 3.0.0, pygfx 0.17.0 and ndv 0.5.0:
+      - JupyterLab sends widget messages to a kernel subshell, its own
+        thread, by default (setting `commsOverSubshells`, default
+        `perCommTarget`).
+      - `jupyter_rfb` schedules a draw on whichever event loop receives the
+        frame confirmation (`_rfb_schedule_maybe_draw` uses
+        `asyncio.get_running_loop()`), so it sometimes draws on the subshell
+        thread.
+      - rendercanvas's scheduler, on the main thread, is then woken with a
+        `call_soon` that isn't thread-safe. It sleeps, ignoring mouse events,
+        until something else wakes the main loop, such as running a cell.
+      - Reproduce by sending the canvas's comm messages (mouse drags and
+        `_frame_feedback` updates) with a `subshell_id` in the message
+        header: about half of 10-drag runs froze. Sent to the main shell, it
+        never froze.
+      - Before reporting, check whether newer releases have fixed it; if so,
+        drop the workaround and require those versions.
