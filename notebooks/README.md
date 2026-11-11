@@ -16,7 +16,7 @@ command line:
 
 ```bash
 python examples/make_example_data.py
-cdc26-ariza measure examples/params.yml
+cdc26-proj4 measure examples/params.yml
 ```
 
 The first command writes `data/example_labels.ome.zarr`: two box-shaped

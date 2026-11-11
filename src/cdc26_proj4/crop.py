@@ -13,7 +13,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping
 
-from cdc26_ariza.io import Volume
+from cdc26_proj4.io import Volume
 
 # Length of each OME-Zarr unit name in metres.
 _METRES = {

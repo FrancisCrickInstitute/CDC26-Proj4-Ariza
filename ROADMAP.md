@@ -42,7 +42,7 @@ What's left to do, most important first. Finished work moves to
 - [ ] Replace the example code, notebook and Fiji script with the project's
       own once there is some.
 - [ ] If the viewer freezes again, or to remove the workaround in
-      `cdc26_ariza.viewer.keep_on_main_thread` (from
+      `cdc26_proj4.viewer.keep_on_main_thread` (from
       [#14](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/14)),
       report the bug upstream to `jupyter_rfb` (and `rendercanvas`). Not
       reported yet. What we found, with JupyterLab 4.6.6, ipykernel 7.4.0,

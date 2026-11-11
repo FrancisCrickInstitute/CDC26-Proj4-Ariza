@@ -14,12 +14,12 @@ def test_package_imports():
         import dask.array  # noqa: F401
         import ngff_zarr  # noqa: F401
 
-        import cdc26_ariza  # noqa: F401
+        import cdc26_proj4  # noqa: F401
     except ImportError as e:
         pytest.fail(f"Failed to import a required module: {e}")
 
 
 def test_version_comes_from_package_metadata():
-    import cdc26_ariza
+    import cdc26_proj4
 
-    assert cdc26_ariza.__version__ == version("cdc26-ariza")
+    assert cdc26_proj4.__version__ == version("cdc26-proj4")

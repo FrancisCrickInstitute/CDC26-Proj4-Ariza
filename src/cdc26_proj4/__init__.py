@@ -7,6 +7,6 @@ from importlib.metadata import PackageNotFoundError, version
 
 try:
     # pyproject.toml is the single source of truth for the version.
-    __version__ = version("cdc26-ariza")
+    __version__ = version("cdc26-proj4")
 except PackageNotFoundError:  # running from a source tree that was never installed
     __version__ = "unknown"

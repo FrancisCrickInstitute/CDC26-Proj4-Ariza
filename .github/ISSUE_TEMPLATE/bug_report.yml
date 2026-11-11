@@ -24,7 +24,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: Output of `cdc26-ariza --version`
+      description: Output of `cdc26-proj4 --version`
     validations:
       required: true
   - type: input

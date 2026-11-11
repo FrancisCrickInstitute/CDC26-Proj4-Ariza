@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "cdc26-ariza"
+name = "cdc26-proj4"
 # The version changes only in a release commit; see .github/CONTRIBUTING.md.
 # 0.0.0 means nothing has been released yet.
 version = "0.0.0"
@@ -38,10 +38,10 @@ test = [
 # ndv is the interactive volume viewer; ipywidgets makes the crop sliders;
 # ipykernel registers the .venv with a Jupyter that runs elsewhere, e.g. on NEMO.
 notebooks = ["jupyterlab", "ipykernel", "matplotlib", "ndv[jup]", "ipywidgets"]
-dev = ["cdc26-ariza[test,notebooks]", "pre-commit", "ruff"]
+dev = ["cdc26-proj4[test,notebooks]", "pre-commit", "ruff"]
 
 [project.scripts]
-cdc26-ariza = "cdc26_ariza.cli:main"
+cdc26-proj4 = "cdc26_proj4.cli:main"
 
 [project.urls]
 Source = "https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza"
@@ -58,7 +58,7 @@ markers = [
 ]
 
 [tool.coverage.run]
-source = ["cdc26_ariza"]
+source = ["cdc26_proj4"]
 
 [tool.ruff]
 line-length = 100

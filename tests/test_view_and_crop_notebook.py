@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from cdc26_ariza.io import read_ome_zarr
+from cdc26_proj4.io import read_ome_zarr
 
 nbformat = pytest.importorskip("nbformat")
 nbclient = pytest.importorskip("nbclient")

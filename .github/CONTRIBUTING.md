@@ -93,7 +93,7 @@ pytest                         # tests pass?
 ruff check . && ruff format .  # code tidy?
 git status                     # what changed?
 git diff                       # look at the changes
-git add src/cdc26_ariza/io.py tests/test_io_and_cli.py   # stage files by name
+git add src/cdc26_proj4/io.py tests/test_io_and_cli.py   # stage files by name
 git commit
 ```
 

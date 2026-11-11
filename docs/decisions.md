@@ -28,7 +28,7 @@ an AI assistant can draft the entry but shouldn't invent the reasoning.
 ## 2026-11-10: Crop boxes are given in micrometres, and keep voxels by their centre
 
 - **Decision:** the crop in `notebooks/view_and_crop.ipynb` and
-  `cdc26_ariza.crop` takes its box in physical units, micrometres by default,
+  `cdc26_proj4.crop` takes its box in physical units, micrometres by default,
   not voxel indices. A voxel is kept when its position (the OME-Zarr
   coordinate of its centre) is at or after the start of the box and before
   its end. The saved crop records where its first voxel sits in the original
