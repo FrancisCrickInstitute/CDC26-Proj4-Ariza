@@ -338,8 +338,10 @@ guidance/ (which gets overwritten by updates). -->
 - Left out: Documentation website (`docs-site`). Add it with the add-part skill.
 - Left out: Container (Docker, Apptainer) (`container`). Add it with the add-part skill.
 - Environments: one shared definition in `pyproject.toml`, installed with
-  `pip` into a `.venv`. No conda, and no per-person requirements or
-  environment files. Deep learning libraries (PyTorch etc.) go in an optional
+  `pip` into a `.venv`. Conda is supported only as in
+  `docs/install-with-conda.md`: conda provides Python, and `pip` installs
+  the packages from `pyproject.toml`. No conda environment files, and no
+  per-person requirements files. Deep learning libraries (PyTorch etc.) go in an optional
   `dl` group when first needed, never in the core dependencies, and CI tests
   them CPU-only; GPU tests use the `gpu` marker. On NEMO, Python comes from
   `module load Python/3.12.3-GCCcore-13.3.0` (3.11 modules also exist).
