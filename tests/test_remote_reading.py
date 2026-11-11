@@ -13,8 +13,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import numpy as np
 import pytest
 
-from cdc26_ariza.crop import crop
-from cdc26_ariza.io import count_levels, read_ome_zarr
+from cdc26_proj4.crop import crop
+from cdc26_proj4.io import count_levels, read_ome_zarr
 
 zarr = pytest.importorskip("zarr")
 

@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import tifffile
 
-from cdc26_ariza.io import read_ome_zarr
+from cdc26_proj4.io import read_ome_zarr
 
 _path = Path(__file__).resolve().parent.parent / "examples" / "make_example_data.py"
 _spec = importlib.util.spec_from_file_location("make_example_data", _path)

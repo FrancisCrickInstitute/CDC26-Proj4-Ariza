@@ -3,14 +3,14 @@
 import numpy as np
 import pytest
 
-from cdc26_ariza.crop import (
+from cdc26_proj4.crop import (
     bounds_from_indices,
     convert_length,
     crop,
     crop_slices,
     physical_extent,
 )
-from cdc26_ariza.io import Volume, count_levels, read_ome_zarr, write_ome_zarr
+from cdc26_proj4.io import Volume, count_levels, read_ome_zarr, write_ome_zarr
 
 
 @pytest.fixture

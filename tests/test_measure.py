@@ -8,8 +8,8 @@ import dask.array as da
 import numpy as np
 import pytest
 
-from cdc26_ariza.io import Volume
-from cdc26_ariza.measure import object_volumes
+from cdc26_proj4.io import Volume
+from cdc26_proj4.measure import object_volumes
 
 ZYX = ("z", "y", "x")
 

@@ -13,7 +13,7 @@ import pytest
 
 traitlets = pytest.importorskip("traitlets")
 
-from cdc26_ariza.viewer import keep_on_main_thread  # noqa: E402
+from cdc26_proj4.viewer import keep_on_main_thread  # noqa: E402
 
 
 class FakeCanvas(traitlets.HasTraits):

@@ -13,7 +13,7 @@ Development (tests, CI and developer docs).
 
 - The project, set up from the
   [CCP-volumeEM project template](https://github.com/ccp-volume-em/vem-project-template):
-  the example `cdc26-ariza` package (OME-Zarr reading, object volumes, a
+  the example `cdc26-proj4` package (OME-Zarr reading, object volumes, a
   command-line tool), an example Fiji script, an example notebook, and
   guidance for people new to coding and GitHub
   ([#1](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/1)).
@@ -25,7 +25,7 @@ Development (tests, CI and developer docs).
   the measurement example moved to `notebooks/README.md`
   ([#4](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/4),
   [#8](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/8)).
-- `cdc26_ariza.crop`: crop a volume to a box in physical units, keeping its
+- `cdc26_proj4.crop`: crop a volume to a box in physical units, keeping its
   position. `Volume` now has a `translation`, read from and written to
   OME-Zarr, and `count_levels` gives the number of pyramid levels
   ([#4](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/4)).
@@ -45,7 +45,7 @@ Development (tests, CI and developer docs).
   zoom after a few seconds in JupyterLab 4.4 and later. JupyterLab handles
   widget messages on a separate kernel thread (a subshell), so the viewer
   sometimes drew there and its draw scheduler was never woken.
-  `cdc26_ariza.viewer.keep_on_main_thread` moves that work back to the main
+  `cdc26_proj4.viewer.keep_on_main_thread` moves that work back to the main
   thread
   ([#14](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/14)).
   This works around a bug in `jupyter_rfb`/`rendercanvas`, not yet reported
@@ -59,10 +59,16 @@ Development (tests, CI and developer docs).
 
 ### Changed
 
+- **Breaking:** the package is renamed after the project rather than one
+  lead: `cdc26_ariza` → `cdc26_proj4` for imports, and `cdc26-ariza` →
+  `cdc26-proj4` for installing and the command. Existing environments need
+  `pip uninstall cdc26-ariza` and the project installed again; on NEMO,
+  register the Jupyter kernel again. The repository name is unchanged
+  ([#20](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/20)).
 - The view-and-crop notebook starts the crop box from what the viewer shows:
   the x and y on screen, and a z range centred on the current slice. Browse
   to the region in the full view, then fine-tune the box with the sliders.
-  `cdc26_ariza.crop.bounds_from_indices` turns voxel positions into a
+  `cdc26_proj4.crop.bounds_from_indices` turns voxel positions into a
   physical box for this
   ([#13](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/13)).
 - Installation instructions: separate routes for running notebooks, changing
@@ -74,7 +80,7 @@ Development (tests, CI and developer docs).
 
 ### Development
 
-- README: describe what each module of the `cdc26_ariza` package does, now
+- README: describe what each module of the `cdc26_proj4` package does, now
   that it reads WEBKNOSSOS links, crops and writes Fiji-readable OME-Zarr as
   well as measuring. The view-and-crop notebook ends with how to open the
   saved crop in Fiji, in BigDataViewer or as an ImageJ image

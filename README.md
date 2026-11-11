@@ -18,7 +18,7 @@ the technical parts for you. The team talks on Slack in `#proj4-ariza`.
 ├── CITATION.cff           how to cite this work
 ├── guidance/              the CCP-volumeEM good practice guide, distilled into checklists
 ├── .agents/skills/        step-by-step procedures for AI assistants
-├── src/cdc26_ariza/       the shared Python code: OME-Zarr reading and writing, cropping, measurements
+├── src/cdc26_proj4/       the shared Python code: OME-Zarr reading and writing, cropping, measurements
 ├── fiji/                  Fiji scripts, Groovy with Script Parameters
 ├── notebooks/             each person's analysis and figures, outputs stripped
 ├── tests/                 tests of the code (Python and Fiji)
@@ -31,7 +31,7 @@ the technical parts for you. The team talks on Slack in `#proj4-ariza`.
 
 The data is never stored here: see [data/README.md](data/README.md).
 
-The Python package, `cdc26_ariza`, holds the code the notebooks and the
+The Python package, `cdc26_proj4`, holds the code the notebooks and the
 command line share. It's small, but shows the patterns the guide recommends:
 every function keeps the voxel size, units and position with the data, and
 has tests.
@@ -41,7 +41,7 @@ has tests.
 | `io` | Reads OME-Zarr volumes, from a folder or a WEBKNOSSOS Zarr link, without loading them into memory; writes them as OME-Zarr 0.4, which Fiji opens |
 | `crop` | Cuts out a box given in micrometres (or any unit), keeping its position in the original volume |
 | `measure` | Measures the volume of each labelled object, in physical units: the measurement example |
-| `cli` | The `cdc26-ariza` command, for batch runs, e.g. `cdc26-ariza measure params.yml` |
+| `cli` | The `cdc26-proj4` command, for batch runs, e.g. `cdc26-proj4 measure params.yml` |
 | `provenance` | Records the software version, parameters and inputs next to each result |
 | `viewer` | Helpers for the [ndv](https://github.com/pyapp-kit/ndv) viewer in Jupyter |
 
@@ -89,7 +89,7 @@ pytest                           # everything should pass
 Check it worked:
 
 ```bash
-cdc26-ariza --version
+cdc26-proj4 --version
 ```
 
 ### On NEMO
@@ -114,12 +114,12 @@ NEMO's own Jupyter can't see this `.venv` until you register it as a
 *kernel* (the Python that runs a notebook's cells). Do this once:
 
 ```bash
-python -m ipykernel install --user --name cdc26-ariza --display-name "CDC26 Ariza"
+python -m ipykernel install --user --name cdc26-proj4 --display-name "CDC26 Proj4"
 ```
 
-Then, in Jupyter on NEMO, choose the **CDC26 Ariza** kernel (*Kernel → Change
+Then, in Jupyter on NEMO, choose the **CDC26 Proj4** kernel (*Kernel → Change
 Kernel*). If a notebook says `ModuleNotFoundError: No module named
-'cdc26_ariza'`, it is using a different kernel.
+'cdc26_proj4'`, it is using a different kernel.
 
 ### Notes
 
