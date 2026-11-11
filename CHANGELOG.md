@@ -86,6 +86,10 @@ Development (tests, CI and developer docs).
 
 ### Development
 
+- `CITATION.cff`: Martin Jones added as an author, with affiliation and
+  ORCID; the team entry stays until everyone has added themselves (part of
+  [#3](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/issues/3),
+  [#23](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/23)).
 - `docs/install-with-conda.md`: how to install and use the project in a conda
   environment, for people who already use conda. Conda provides Python and
   `pip` installs the packages, so `pyproject.toml` stays the one list of
