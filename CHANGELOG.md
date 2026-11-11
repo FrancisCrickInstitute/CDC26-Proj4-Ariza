@@ -72,4 +72,12 @@ Development (tests, CI and developer docs).
   `notebooks` extra, for registering the kernel
   ([#7](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/7)).
 
+### Development
+
+- README: describe what each module of the `cdc26_ariza` package does, now
+  that it reads WEBKNOSSOS links, crops and writes Fiji-readable OME-Zarr as
+  well as measuring. The view-and-crop notebook ends with how to open the
+  saved crop in Fiji, in BigDataViewer or as an ImageJ image
+  ([#17](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/17)).
+
 [Unreleased]: https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/commits/main
