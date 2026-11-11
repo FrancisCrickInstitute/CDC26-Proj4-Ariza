@@ -11,6 +11,12 @@ Development (tests, CI and developer docs).
 
 ### Added
 
+- The view-and-crop notebook can save crops to any folder, for example
+  project storage on NEMO: set `OUTPUT_DIR`, or the environment variable
+  `CDC26_PROJ4_CROPS_DIR` (which the README shows how to set once in the
+  NEMO Jupyter kernel). `OUTPUT_NAME` names the crop. These replace
+  `OUTPUT`; the default is still `results/crops/crop.ome.zarr`
+  ([#22](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/22)).
 - The project, set up from the
   [CCP-volumeEM project template](https://github.com/ccp-volume-em/vem-project-template):
   the example `cdc26-proj4` package (OME-Zarr reading, object volumes, a
