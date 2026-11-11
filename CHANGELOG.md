@@ -78,6 +78,6 @@ Development (tests, CI and developer docs).
   that it reads WEBKNOSSOS links, crops and writes Fiji-readable OME-Zarr as
   well as measuring. The view-and-crop notebook ends with how to open the
   saved crop in Fiji, in BigDataViewer or as an ImageJ image
-  ([#17](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/17)).
+  ([#18](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/18)).
 
 [Unreleased]: https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/commits/main
