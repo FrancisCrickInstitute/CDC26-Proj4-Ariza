@@ -53,3 +53,33 @@ def test_different_shapes_raise_an_error():
 def test_zero_one_integers_work_like_booleans():
     truth = grid(slice(1, 3), slice(1, 3)).astype(np.uint8)
     assert iou(truth, truth) == 1.0
+
+
+def test_label_tells_classes_apart():
+    # The truth is germinal centre (1) in four pixels. The prediction calls the
+    # same pixels tumour (2). Ignoring classes it looks perfect, but for either
+    # class it is completely wrong.
+    truth = np.zeros((4, 4), dtype=np.uint8)
+    truth[1:3, 1:3] = 1
+    prediction = np.zeros((4, 4), dtype=np.uint8)
+    prediction[1:3, 1:3] = 2
+    assert dice(prediction, truth) == 1.0  # no label: any non-zero counts
+    assert dice(prediction, truth, label=1) == 0.0
+    assert iou(prediction, truth, label=2) == 0.0
+
+
+def test_label_scores_each_class_separately():
+    truth = np.zeros((4, 4), dtype=np.uint8)
+    truth[0:2, 0:2] = 1  # class 1: 4 pixels
+    truth[2:4, 2:4] = 2  # class 2: 4 pixels
+    prediction = np.zeros((4, 4), dtype=np.uint8)
+    prediction[0:2, 0:3] = 1  # class 1: 6 pixels, 4 of them right
+    prediction[2:4, 2:4] = 2  # class 2: exactly right
+    assert iou(prediction, truth, label=1) == pytest.approx(4 / 6)
+    assert dice(prediction, truth, label=1) == pytest.approx(2 * 4 / (4 + 6))
+    assert iou(prediction, truth, label=2) == 1.0
+
+
+def test_label_missing_from_both_scores_one():
+    labels = np.ones((4, 4), dtype=np.uint8)
+    assert dice(labels, labels, label=3) == 1.0
