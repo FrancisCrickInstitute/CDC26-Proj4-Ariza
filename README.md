@@ -120,6 +120,17 @@ NEMO's own Jupyter can't see this `.venv` until you register it as a
 python -m ipykernel install --user --name cdc26-proj4 --display-name "CDC26 Proj4"
 ```
 
+To have the view-and-crop notebook save crops straight to your project
+storage, add the folder to the kernel when you register it (replace the
+path with your own):
+
+```bash
+python -m ipykernel install --user --name cdc26-proj4 --display-name "CDC26 Proj4" \
+    --env CDC26_PROJ4_CROPS_DIR /path/to/project/storage/crops
+```
+
+Running this again replaces the kernel, so you can change the folder later.
+
 Then, in Jupyter on NEMO, choose the **CDC26 Proj4** kernel (*Kernel → Change
 Kernel*). If a notebook says `ModuleNotFoundError: No module named
 'cdc26_proj4'`, it is using a different kernel.
@@ -163,8 +174,9 @@ box of it:
 4. Zoom and pan the viewer to the region you want, and move it to the slice
    at the centre of the box. Then run the crop cell: the box starts from what
    the viewer shows. Fine-tune it with the sliders, in micrometres, and run
-   the last cell to save it to `results/crops/` as OME-Zarr. The crop keeps its voxel size and
-   its position in the original volume.
+   the last cell to save it as OME-Zarr, in `results/crops/` unless you
+   choose another folder (`OUTPUT_DIR` in the parameters cell). The crop
+   keeps its voxel size and its position in the original volume.
 5. To look at the crop in Fiji, use *Plugins › BigDataViewer ›
    HDF5/N5/Zarr/OME-NGFF Viewer*. The end of the notebook explains this
    step by step, and how to open the crop as an ordinary ImageJ image
