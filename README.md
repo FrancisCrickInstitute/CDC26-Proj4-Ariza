@@ -18,7 +18,7 @@ the technical parts for you. The team talks on Slack in `#proj4-ariza`.
 ├── CITATION.cff           how to cite this work
 ├── guidance/              the CCP-volumeEM good practice guide, distilled into checklists
 ├── .agents/skills/        step-by-step procedures for AI assistants
-├── src/cdc26_ariza/       the shared Python code: reading data, measurements
+├── src/cdc26_ariza/       the shared Python code: OME-Zarr reading and writing, cropping, measurements
 ├── fiji/                  Fiji scripts, Groovy with Script Parameters
 ├── notebooks/             each person's analysis and figures, outputs stripped
 ├── tests/                 tests of the code (Python and Fiji)
@@ -31,9 +31,23 @@ the technical parts for you. The team talks on Slack in `#proj4-ariza`.
 
 The data is never stored here: see [data/README.md](data/README.md).
 
-The example package measures the physical volume of labelled objects in a
-segmented OME-Zarr volume. It's deliberately small, but shows the patterns the
-guide recommends. Adapt it, or delete it once the project has its own code.
+The Python package, `cdc26_ariza`, holds the code the notebooks and the
+command line share. It's small, but shows the patterns the guide recommends:
+every function keeps the voxel size, units and position with the data, and
+has tests.
+
+| Module | What it does |
+| --- | --- |
+| `io` | Reads OME-Zarr volumes, from a folder or a WEBKNOSSOS Zarr link, without loading them into memory; writes them as OME-Zarr 0.4, which Fiji opens |
+| `crop` | Cuts out a box given in micrometres (or any unit), keeping its position in the original volume |
+| `measure` | Measures the volume of each labelled object, in physical units: the measurement example |
+| `cli` | The `cdc26-ariza` command, for batch runs, e.g. `cdc26-ariza measure params.yml` |
+| `provenance` | Records the software version, parameters and inputs next to each result |
+| `viewer` | Helpers for the [ndv](https://github.com/pyapp-kit/ndv) viewer in Jupyter |
+
+The measurement example (`measure`, `cli` and `examples/`) came with the
+project template; replace it with the project's own analysis when there is
+some.
 
 ## Installation
 
@@ -144,8 +158,11 @@ box of it:
    at the centre of the box. Then run the crop cell: the box starts from what
    the viewer shows. Fine-tune it with the sliders, in micrometres, and run
    the last cell to save it to `results/crops/` as OME-Zarr. The crop keeps its voxel size and
-   its position in the original volume. To open it in Fiji, use *File →
-   Import → HDF5/N5/Zarr/OME-NGFF…*.
+   its position in the original volume.
+5. To look at the crop in Fiji, use *Plugins › BigDataViewer ›
+   HDF5/N5/Zarr/OME-NGFF Viewer*. The end of the notebook explains this
+   step by step, and how to open the crop as an ordinary ImageJ image
+   instead.
 
 To try the measurement example on synthetic data instead, see
 [`notebooks/README.md`](notebooks/README.md).
