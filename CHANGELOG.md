@@ -59,6 +59,12 @@ Development (tests, CI and developer docs).
 
 ### Changed
 
+- **Breaking:** the package is renamed after the project rather than one
+  lead: `cdc26_ariza` → `cdc26_proj4` for imports, and `cdc26-ariza` →
+  `cdc26-proj4` for installing and the command. Existing environments need
+  `pip uninstall cdc26-ariza` and the project installed again; on NEMO,
+  register the Jupyter kernel again. The repository name is unchanged
+  ([#20](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/20)).
 - The view-and-crop notebook starts the crop box from what the viewer shows:
   the x and y on screen, and a z range centred on the current slice. Browse
   to the region in the full view, then fine-tune the box with the sliders.
