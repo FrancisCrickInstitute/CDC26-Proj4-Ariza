@@ -7,7 +7,7 @@ the code, so the tests check the answer rather than the implementation.
 import numpy as np
 import pytest
 
-from cdc26_proj4.score import dice, iou
+from cdc26_proj4.semantic_scores import dice, iou
 
 
 def grid(rows, cols):
