@@ -12,11 +12,14 @@ import pytest
 import tifffile
 
 from cdc26_proj4.benchmark import (
+    allocate_sample,
+    distance_um,
     fit_baseline,
     germinal_centre_mask,
     overlap_scores,
     predict_baseline,
     run_roi_benchmark,
+    scan_zones,
     shrink_majority,
     shrink_mean,
     sparse_training_labels,
@@ -340,3 +343,97 @@ def test_runner_needs_a_factor_that_fits_the_cuts(roi_files):
     image_path, labels_path, out = roi_files
     with pytest.raises(ValueError, match="factor"):
         run_roi_benchmark(image_path, labels_path, 3, out, **SMALL)
+
+
+# --- zones around held-out germinal centres --------------------------------
+
+
+def test_distance_along_a_line():
+    # One marked voxel at the start of a row of 5, voxels 2 um wide: 0, 2, 4, 6, 8.
+    mask = np.zeros((1, 1, 5), dtype=bool)
+    mask[0, 0, 0] = True
+    assert distance_um(mask, 2.0).ravel().tolist() == [0, 2, 4, 6, 8]
+
+
+def test_distance_across_a_diagonal_is_pythagoras():
+    # From the corner to the voxel 3 rows and 4 columns away: 5 voxels, so 5 x 10 um.
+    mask = np.zeros((1, 8, 8), dtype=bool)
+    mask[0, 0, 0] = True
+    assert distance_um(mask, 10.0)[0, 3, 4] == pytest.approx(50.0)
+
+
+def test_distance_to_nothing_is_infinite():
+    assert np.isinf(distance_um(np.zeros((1, 1, 4), dtype=bool), 1.0)).all()
+
+
+def zone_line():
+    """30 voxels of 10 um in a row: held-out germinal centre 3 at 10-11, another
+    germinal centre (ID 1) at 13 and 25, and a tumour bed (ID 7) at 14."""
+    ids = np.zeros((1, 1, 30), dtype=np.uint8)
+    ids[0, 0, [10, 11]] = 3
+    ids[0, 0, [13, 25]] = 1
+    ids[0, 0, 14] = 7
+    return ids
+
+
+def indices(mask):
+    return np.flatnonzero(mask).tolist()
+
+
+def test_zones_worked_example():
+    # Test zone: within 30 um of voxels 10-11, so voxels 7 to 14, except 13, which
+    # belongs to another germinal centre and is left out. Training may only use
+    # voxels more than 50 um away, which is voxels 0-4 and 17 and beyond. Positives
+    # are other germinal centres there: just voxel 25. Negatives are voxels that are
+    # not germinal centre, within 60 um of something annotated, and in that area:
+    # voxel 4 (60 um from voxel 10) and 17-24 and 26-29.
+    zones = scan_zones(
+        zone_line(), [3], (7,), 10.0, test_margin_um=30, buffer_um=50, negative_margin_um=60
+    )
+    assert indices(zones["test"]) == [7, 8, 9, 10, 11, 12, 14]
+    assert indices(zones["positive"]) == [25]
+    assert indices(zones["negative"]) == [4, *range(17, 25), 26, 27, 28, 29]
+
+
+def test_no_voxel_is_both_trained_on_and_tested():
+    zones = scan_zones(
+        zone_line(), [3], (7,), 10.0, test_margin_um=30, buffer_um=50, negative_margin_um=60
+    )
+    training = zones["positive"] | zones["negative"]
+    assert not (training & zones["test"]).any()
+
+
+def test_tumour_bed_voxels_far_from_a_held_out_germinal_centre_are_negatives():
+    ids = zone_line()
+    ids[0, 0, 22] = 7
+    zones = scan_zones(ids, [3], (7,), 10.0, test_margin_um=30, buffer_um=50, negative_margin_um=60)
+    assert 22 in indices(zones["negative"])
+    assert 14 in indices(
+        zones["test"]
+    )  # but the one next to the held-out germinal centre is tested
+
+
+def test_holding_out_nothing_leaves_no_test_zone():
+    zones = scan_zones(
+        zone_line(), [], (7,), 10.0, test_margin_um=30, buffer_um=50, negative_margin_um=60
+    )
+    assert not zones["test"].any()
+
+
+# --- drawing a fair training sample over a volume read in pieces -----------
+
+
+def test_allocation_takes_the_requested_number_without_exceeding_any_piece():
+    counts = np.array([100, 0, 40, 10])
+    quota = allocate_sample(counts, 30, seed=0)
+    assert quota.sum() == 30 and (quota <= counts).all() and quota[1] == 0
+
+
+def test_allocation_takes_everything_when_asked_for_more_than_exists():
+    counts = np.array([5, 0, 3])
+    assert allocate_sample(counts, 100, seed=0).tolist() == [5, 0, 3]
+
+
+def test_allocation_repeats_for_one_seed():
+    counts = np.array([1000, 500, 250, 125])
+    assert np.array_equal(allocate_sample(counts, 40, seed=7), allocate_sample(counts, 40, seed=7))

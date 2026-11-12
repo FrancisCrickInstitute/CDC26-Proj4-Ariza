@@ -3,6 +3,11 @@
 The annotators gave every labelled structure its own ID and kept the tumour
 beds in separate folders in WEBKNOSSOS, so the IDs for the two kinds are not
 stored in the label files themselves. ``TUMOUR_IDS`` records them here.
+
+``TUMOUR_IDS`` is the mapping for sample **11a only**. The IDs are numbered
+afresh in each sample: in sample 2A, for example, IDs 2, 5 and 7 are germinal
+centres and only ID 8 is a tumour bed. Pass that sample's own tumour IDs to
+``germinal_centre_mask`` for any other sample.
 """
 
 import csv
@@ -12,6 +17,7 @@ from pathlib import Path
 
 import numpy as np
 import tifffile
+from scipy import ndimage
 from skimage.feature import multiscale_basic_features
 from skimage.future import fit_segmenter, predict_segmenter
 from skimage.measure import block_reduce
@@ -20,8 +26,10 @@ from sklearn.ensemble import RandomForestClassifier
 from cdc26_proj4.provenance import write_provenance
 from cdc26_proj4.semantic_scores import dice, iou
 
-# Tumour bed IDs from the annotators' WEBKNOSSOS folders. Every other non-zero
-# ID is a germinal centre. ID 5 is on their list but has no voxels in 11a.
+# Tumour bed IDs of sample 11a ONLY, from the annotators' WEBKNOSSOS folders
+# (the "tumour" group in 11a's seg_Volume_segments.csv). Every other non-zero ID
+# is a germinal centre. ID 5 is on the list but has no voxels in 11a. Other
+# samples number their IDs differently, so do not use this tuple for them.
 TUMOUR_IDS = (2, 5, 7, 10, 25, 26, 27)
 
 
@@ -35,7 +43,8 @@ def germinal_centre_mask(labels, tumour_ids=TUMOUR_IDS):
         one annotated structure.
     tumour_ids : sequence of int, optional
         IDs that are tumour beds. Every other non-zero ID counts as a
-        germinal centre.
+        germinal centre. The default is the mapping for sample 11a only,
+        because other samples number their IDs differently.
 
     Returns
     -------
@@ -484,3 +493,106 @@ def run_roi_benchmark(
         outputs=written,
     )
     return result
+
+
+def distance_um(mask, voxel_um):
+    """Distance from every voxel to the nearest marked voxel, in micrometres.
+
+    Parameters
+    ----------
+    mask : array_like
+        Boolean array, True for the voxels to measure from.
+    voxel_um : float
+        Voxel width in micrometres, the same in every direction.
+
+    Returns
+    -------
+    numpy.ndarray
+        32-bit array of the mask's shape: 0 on marked voxels, and infinity
+        everywhere if nothing is marked.
+    """
+    mask = np.asarray(mask, dtype=bool)
+    if not mask.any():
+        return np.full(mask.shape, np.inf, dtype=np.float32)
+    return ndimage.distance_transform_edt(~mask, sampling=voxel_um).astype(np.float32)
+
+
+def scan_zones(
+    ids,
+    test_ids,
+    tumour_ids,
+    voxel_um,
+    test_margin_um=100.0,
+    buffer_um=150.0,
+    negative_margin_um=150.0,
+):
+    """Split a scan into a test zone and the voxels that may be trained on.
+
+    The held-out germinal centres are tested, together with the tissue within
+    ``test_margin_um`` of them. Nothing within ``buffer_um`` of a held-out
+    germinal centre is trained on, so no training voxel can see test tissue
+    through its features. Voxels that are not germinal centre are only used for
+    training near annotated structures, because far from them an unmarked
+    germinal centre could be hiding in the unlabelled voxels.
+
+    Parameters
+    ----------
+    ids : array_like
+        Label volume with one ID per structure and 0 for unlabelled.
+    test_ids : sequence of int
+        IDs of the germinal centres to hold out.
+    tumour_ids : sequence of int
+        IDs that are tumour beds. Every other non-zero ID is a germinal centre.
+    voxel_um : float
+        Voxel width in micrometres.
+    test_margin_um, buffer_um, negative_margin_um : float, optional
+        How far around a held-out germinal centre the test zone reaches, how far
+        training is kept away from it, and how far from any annotated structure
+        a negative voxel may lie.
+
+    Returns
+    -------
+    dict of numpy.ndarray
+        Boolean arrays under ``test`` (score here; other germinal centres are
+        left out, tumour beds and unlabelled voxels stay in), ``positive``
+        (germinal-centre voxels to train on) and ``negative`` (other voxels to
+        train on). Training voxels and test voxels never overlap.
+    """
+    ids = np.asarray(ids)
+    germinal_centre = germinal_centre_mask(ids, tumour_ids)
+    held_out = np.isin(ids, test_ids)
+    from_held_out = distance_um(held_out, voxel_um)
+    allowed = from_held_out > buffer_um
+    near_annotated = distance_um(ids != 0, voxel_um) <= negative_margin_um
+    return {
+        "test": (from_held_out <= test_margin_um) & ~(germinal_centre & ~held_out),
+        "positive": germinal_centre & ~held_out & allowed,
+        "negative": ~germinal_centre & near_annotated & allowed,
+    }
+
+
+def allocate_sample(counts, n, seed=0):
+    """Share a random sample of ``n`` voxels among the pieces a volume is read in.
+
+    Each voxel of the group has the same chance of being drawn, wherever it
+    lies, so the sample is fair even though no single piece holds them all.
+
+    Parameters
+    ----------
+    counts : array_like of int
+        How many voxels of the group lie in each piece.
+    n : int
+        Sample size. If the group has fewer voxels, all of them are taken.
+    seed : int, optional
+        Seed for the random draw.
+
+    Returns
+    -------
+    numpy.ndarray
+        How many voxels to draw from each piece. It sums to ``n`` (or to the
+        group's size if that is smaller) and never exceeds a piece's count.
+    """
+    counts = np.asarray(counts, dtype=np.int64)
+    if n >= counts.sum():
+        return counts.copy()
+    return np.random.default_rng(seed).multivariate_hypergeometric(counts, n)
