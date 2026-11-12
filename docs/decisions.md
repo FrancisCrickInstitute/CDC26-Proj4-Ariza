@@ -25,6 +25,34 @@ an AI assistant can draft the entry but shouldn't invent the reasoning.
 - **Decided by:** who. **Links:** issue / pull request.
 -->
 
+## 2026-11-12: Investigating downscaling so pretrained cell models fit germinal centres
+
+- **Decision:** under investigation, not yet settled. We're testing
+  downscaling the volumes until germinal centres (hundreds of micrometres
+  across) look superficially like nuclei or cells in brightfield images.
+  At that scale we can trial powerful pretrained models such as
+  [Cellpose](https://www.cellpose.org/) and
+  [StarDist](https://github.com/stardist/stardist), and also try training
+  models like these from scratch.
+- **Why:** the idea comes from the results of
+  [ReScale4DL](https://henriqueslab.org/pages/rescale4dl) (Ferreira et al.,
+  [bioRxiv 2025](https://www.biorxiv.org/content/10.1101/2025.04.09.647871)),
+  which found that segmentation accuracy can hold steady or even improve
+  when images are downsampled, because of how a network's receptive field
+  relates to pixel size. Downscaling also shrinks terabyte-scale datasets,
+  so processing is faster and cheaper. The OME-Zarr pyramids already hold
+  several resolutions, which should make it easy to try different scales
+  without making new copies of the data.
+- **Alternatives considered:** *[team to add, e.g. segmenting at full
+  resolution, or models made for large structures]*.
+- **Effect on results:** segmentations made at a coarser scale have coarser
+  boundaries, so measurements (e.g. volumes) need to be compared against
+  full resolution before relying on them. No earlier results depend on it.
+  The scale chosen, and how results are mapped back to full resolution,
+  will be recorded in a new entry once settled.
+- **Decided by:** the team, recorded by Martin Jones. **Links:** this pull
+  request.
+
 ## 2026-11-10: Crop boxes are given in micrometres, and keep voxels by their centre
 
 - **Decision:** the crop in `notebooks/view_and_crop.ipynb` and

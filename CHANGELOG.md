@@ -93,6 +93,9 @@ Development (tests, CI and developer docs).
 
 ### Development
 
+- `docs/decisions.md`: records that the team is investigating downscaling
+  the volumes so pretrained cell models (Cellpose, StarDist) can segment
+  germinal centres, based on ReScale4DL.
 - `CITATION.cff`: Martin Jones added as an author, with affiliation and
   ORCID; the team entry stays until everyone has added themselves (part of
   [#3](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/issues/3),
