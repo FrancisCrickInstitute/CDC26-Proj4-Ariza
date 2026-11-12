@@ -15,6 +15,8 @@ from skimage.feature import multiscale_basic_features
 from cdc26_proj4.benchmark import (
     allocate_sample,
     distance_um,
+    draw_training_table,
+    expand_mask,
     fit_baseline,
     germinal_centre_mask,
     overlap_scores,
@@ -26,6 +28,7 @@ from cdc26_proj4.benchmark import (
     slab_features,
     sparse_training_labels,
     split_along_z,
+    training_quotas,
 )
 from cdc26_proj4.semantic_scores import dice
 
@@ -484,3 +487,82 @@ def test_slab_features_work_for_larger_scales(noisy_volume):
     whole = whole_volume_features(noisy_volume, 4)
     slab = slab_features(noisy_volume, 14, 26, sigma_min=1, sigma_max=4)
     assert np.allclose(slab, whole[14:26], atol=1e-4)
+
+
+# --- the training sample: a few voxels from each structure -----------------
+
+
+def test_expand_mask_worked_example():
+    # One marked voxel at the corner of a (1, 2, 2) mask, stretched by 2 and cut to (2, 3, 3):
+    # it becomes the 2 x 2 x 2 block at the corner, which fits inside the cut.
+    mask = np.zeros((1, 2, 2), dtype=bool)
+    mask[0, 0, 0] = True
+    expanded = expand_mask(mask, 2, (2, 3, 3))
+    assert expanded.shape == (2, 3, 3) and expanded.sum() == 8
+    assert expanded[:2, :2, :2].all()
+
+
+def test_quotas_worked_example():
+    # Germinal centres 1 and 3 get 100 voxels each. The 200 negatives are shared
+    # evenly: half among the tumour beds 7 and 10 (50 each), half from unlabelled
+    # tissue, which has key 0 (100).
+    quotas = training_quotas([1, 3], [7, 10], n_per_germinal_centre=100, n_negative=200)
+    assert quotas == {1: 100, 3: 100, 7: 50, 10: 50, 0: 100}
+
+
+def test_quotas_can_shift_the_negatives_towards_unlabelled_tissue():
+    quotas = training_quotas(
+        [1], [7], n_per_germinal_centre=10, n_negative=100, unlabelled_share=0.8
+    )
+    assert quotas == {1: 10, 7: 20, 0: 80}
+
+
+@pytest.fixture
+def keyed_volume():
+    """A volume of 40 slices of 16 x 16 and, for each voxel, the structure it
+    belongs to: key 1 in slices 0-9 (2560 voxels), key 2 in slices 20-24
+    (1280), key 0 in slices 30-39 (2560), and -1 (not used) elsewhere."""
+    image = np.random.default_rng(8).random((40, 16, 16)).astype(np.float32)
+    keys = np.full(image.shape, -1, dtype=np.int16)
+    keys[0:10], keys[20:25], keys[30:40] = 1, 2, 0
+    return image, keys
+
+
+def test_table_takes_the_requested_number_from_each_structure(keyed_volume):
+    image, keys = keyed_volume
+    # Key 2 only has 1280 voxels, so all of them are taken.
+    table = draw_training_table(image, keys, {1: 50, 2: 3000, 0: 70}, sigma_max=2, slab=8, seed=0)
+    X, drawn, coords = table
+    # Scales 1 and 2 (the doubling steps up to sigma_max=2) give 2 x 5 = 10 features per voxel.
+    assert X.shape == (50 + 1280 + 70, 10)
+    assert [int((drawn == k).sum()) for k in (1, 2, 0)] == [50, 1280, 70]
+
+
+def test_table_rows_belong_to_the_voxels_they_say(keyed_volume):
+    image, keys = keyed_volume
+    X, drawn, coords = draw_training_table(
+        image, keys, {1: 40, 2: 40, 0: 40}, sigma_max=2, slab=8, seed=0
+    )
+    z, y, x = coords.T
+    assert len(np.unique(coords, axis=0)) == len(coords)  # no voxel is drawn twice
+    assert np.array_equal(keys[z, y, x], drawn)  # each is in the structure it claims
+    whole = whole_volume_features(image, 2)
+    assert np.allclose(X, whole[z, y, x], atol=1e-4)  # and its features are the whole-volume ones
+
+
+def test_table_repeats_for_one_seed_and_differs_for_another(keyed_volume):
+    image, keys = keyed_volume
+    first = draw_training_table(image, keys, {1: 30}, sigma_max=2, slab=8, seed=1)
+    again = draw_training_table(image, keys, {1: 30}, sigma_max=2, slab=8, seed=1)
+    other = draw_training_table(image, keys, {1: 30}, sigma_max=2, slab=8, seed=2)
+    assert np.array_equal(first[2], again[2])
+    assert not np.array_equal(first[2], other[2])
+
+
+def test_table_samples_across_slabs_in_proportion(keyed_volume):
+    # Key 1 fills slices 0-9 in slabs of 8: slab 0 holds 2048 voxels and slab 1 holds 512.
+    # A fair draw of 500 takes about 400 from the first and 100 from the second.
+    image, keys = keyed_volume
+    _, _, coords = draw_training_table(image, keys, {1: 500}, sigma_max=2, slab=8, seed=0)
+    in_first = int((coords[:, 0] < 8).sum())
+    assert 350 <= in_first <= 450

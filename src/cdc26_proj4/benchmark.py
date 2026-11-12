@@ -268,6 +268,143 @@ def slab_features(image, z0, z1, sigma_min=1, sigma_max=4):
     return features[z0 - lo : z0 - lo + (z1 - z0)]
 
 
+def expand_mask(mask, factor, shape):
+    """Stretch a mask so each voxel covers ``factor`` voxels in every direction.
+
+    Parameters
+    ----------
+    mask : array_like
+        The mask to stretch.
+    factor : int
+        How many times wider each voxel becomes.
+    shape : tuple of int
+        Shape to cut the stretched mask to, from the start of each axis. The
+        mask it came from may have been rounded up at an uneven edge.
+
+    Returns
+    -------
+    numpy.ndarray
+        The stretched mask, of the given shape.
+    """
+    expanded = np.asarray(mask)
+    for axis in range(expanded.ndim):
+        expanded = np.repeat(expanded, factor, axis=axis)
+    return expanded[tuple(slice(0, n) for n in shape)]
+
+
+def training_quotas(
+    positive_keys, tumour_keys, n_per_germinal_centre, n_negative, unlabelled_share=0.5
+):
+    """Decide how many voxels to train on from each structure.
+
+    Every training germinal centre gets the same number, so the largest ones do
+    not dominate. The negatives are split between unlabelled tissue, whose key is
+    0, and the tumour beds, which share their part equally.
+
+    Parameters
+    ----------
+    positive_keys : sequence of int
+        IDs of the germinal centres to train on.
+    tumour_keys : sequence of int
+        IDs of the tumour beds to draw negatives from.
+    n_per_germinal_centre : int
+        Voxels to draw from each germinal centre.
+    n_negative : int
+        Voxels to draw in all from unlabelled tissue and tumour beds.
+    unlabelled_share : float, optional
+        Share of the negatives taken from unlabelled tissue.
+
+    Returns
+    -------
+    dict
+        Voxels to draw for each key.
+    """
+    quotas = {int(key): n_per_germinal_centre for key in positive_keys}
+    tumour_keys = [int(key) for key in tumour_keys]
+    n_unlabelled = round(n_negative * unlabelled_share) if tumour_keys else n_negative
+    for key in tumour_keys:
+        quotas[key] = (n_negative - n_unlabelled) // len(tumour_keys)
+    quotas[0] = n_unlabelled
+    return quotas
+
+
+def draw_training_table(image, keys, quotas, sigma_min=1, sigma_max=4, slab=32, seed=0, log=None):
+    """Draw training voxels from a volume read in slabs, and keep only their features.
+
+    A first pass counts the voxels of each structure in each slab. The quotas are
+    shared out among the slabs fairly (each voxel of a structure is equally likely
+    to be drawn, wherever it lies). A second pass computes the features of each
+    slab that holds some of the draw, and keeps only the drawn voxels' rows, so the
+    features of the whole scan never have to be held at once.
+
+    Parameters
+    ----------
+    image : array_like
+        The 3D image, indexed (z, y, x). It can be a memory-mapped array.
+    keys : array_like of int
+        For every voxel, the structure it belongs to, with the same shape as the
+        image. Negative values mean the voxel is not used.
+    quotas : dict
+        How many voxels to draw for each key. A structure with fewer voxels than
+        its quota contributes all of them.
+    sigma_min, sigma_max : float, optional
+        Feature scales, as for `fit_baseline`.
+    slab : int, optional
+        Slices computed at a time.
+    seed : int, optional
+        Seed for the draw, so it can be repeated.
+    log : callable, optional
+        Called with the slab number and the number of slabs after each slab with
+        some of the draw, to report progress.
+
+    Returns
+    -------
+    features : numpy.ndarray
+        One row of features for each drawn voxel.
+    drawn_keys : numpy.ndarray
+        The structure each drawn voxel belongs to.
+    coords : numpy.ndarray
+        Each drawn voxel's (z, y, x) position.
+
+    Raises
+    ------
+    ValueError
+        If no voxel could be drawn.
+    """
+    n_slices = image.shape[0]
+    starts = list(range(0, n_slices, slab))
+    top = max(quotas)
+    counts = np.zeros((len(starts), top + 1), dtype=np.int64)
+    for i, z0 in enumerate(starts):
+        block = np.asarray(keys[z0 : z0 + slab])
+        counts[i] = np.bincount(block[block >= 0].ravel(), minlength=top + 1)[: top + 1]
+    share = {key: allocate_sample(counts[:, key], n, seed + key) for key, n in quotas.items()}
+
+    rows, drawn_keys, coords = [], [], []
+    for i, z0 in enumerate(starts):
+        wanted = {key: int(a[i]) for key, a in share.items() if a[i] > 0}
+        if not wanted:
+            continue
+        z1 = min(z0 + slab, n_slices)
+        block = np.asarray(keys[z0:z1])
+        rng = np.random.default_rng([seed, i])
+        chosen = {}
+        for key, n in wanted.items():
+            flat = np.flatnonzero(block == key)
+            chosen[key] = flat if flat.size <= n else rng.choice(flat, size=n, replace=False)
+        features = slab_features(image, z0, z1, sigma_min, sigma_max)
+        for key, flat in chosen.items():
+            z, y, x = np.unravel_index(flat, block.shape)
+            rows.append(features[z, y, x])
+            drawn_keys.append(np.full(len(flat), key))
+            coords.append(np.stack([z + z0, y, x], axis=1))
+        if log is not None:
+            log(i + 1, len(starts))
+    if not rows:
+        raise ValueError("no voxels could be drawn: the keys hold none of the quotas' structures")
+    return np.concatenate(rows), np.concatenate(drawn_keys), np.concatenate(coords)
+
+
 def fit_baseline(
     image, target, n_per_class=200_000, sigma_min=1, sigma_max=4, n_estimators=100, seed=0
 ):
