@@ -1,4 +1,4 @@
-"""Unit tests for the germinal-centre target, shrinking, the split and the sample.
+"""Unit tests for the germinal-centre target, shrinking, the split, the sample and the model.
 
 Each expected value is worked out by hand from a small grid, not by running
 the code, so the tests check the answer rather than the implementation.
@@ -8,12 +8,15 @@ import numpy as np
 import pytest
 
 from cdc26_proj4.benchmark import (
+    fit_baseline,
     germinal_centre_mask,
+    predict_baseline,
     shrink_majority,
     shrink_mean,
     sparse_training_labels,
     split_along_z,
 )
+from cdc26_proj4.semantic_scores import dice
 
 # --- the target: germinal centre = non-zero and not a tumour bed ID ---------
 
@@ -192,3 +195,53 @@ def test_sample_repeats_for_one_seed_and_differs_for_another():
 def test_sample_needs_both_classes(fill):
     with pytest.raises(ValueError, match="both"):
         sparse_training_labels(np.full(10, fill), n_per_class=2, seed=0)
+
+
+# --- the model: a random forest on multi-scale features ---------------------
+# The blob is made here, so the true mask is known exactly. The score limits
+# are set well under what the model reaches: they catch a broken model, not a
+# small change in the random draw.
+
+
+def blob_volume(shape, centre, radius, seed=0):
+    """A noisy volume with a brighter ball in it, and the ball's exact mask."""
+    z, y, x = np.indices(shape)
+    truth = ((z - centre[0]) ** 2 + (y - centre[1]) ** 2 + (x - centre[2]) ** 2) <= radius**2
+    rng = np.random.default_rng(seed)
+    image = 0.4 + 0.2 * truth + rng.normal(0, 0.1, shape)
+    return image.astype(np.float32), truth
+
+
+def test_model_finds_a_known_blob():
+    image, truth = blob_volume((48, 48, 48), (24, 24, 24), 12)
+    model = fit_baseline(image, truth, n_per_class=2000, n_estimators=20, seed=0)
+    prediction = predict_baseline(model, image)
+    assert prediction.shape == truth.shape and prediction.dtype == bool
+    assert dice(prediction, truth) > 0.85
+
+
+def test_model_trained_on_one_half_finds_the_blob_in_the_other():
+    # The blob spans the cut at z = 32, so each half holds part of it.
+    image, truth = blob_volume((64, 40, 40), (32, 20, 20), 12)
+    model = fit_baseline(image[:32], truth[:32], n_per_class=2000, n_estimators=20, seed=0)
+    prediction = predict_baseline(model, image[32:])
+    assert dice(prediction, truth[32:]) > 0.8
+
+
+def test_the_same_seed_gives_the_same_prediction():
+    image, truth = blob_volume((32, 32, 32), (16, 16, 16), 8)
+    first = predict_baseline(
+        fit_baseline(image, truth, n_per_class=500, n_estimators=10, seed=3), image
+    )
+    second = predict_baseline(
+        fit_baseline(image, truth, n_per_class=500, n_estimators=10, seed=3), image
+    )
+    assert np.array_equal(first, second)
+
+
+def test_model_works_on_a_shrunk_volume():
+    # Shrink the image and the mask together by 2, then train and score there.
+    image, truth = blob_volume((64, 64, 64), (32, 32, 32), 20)
+    small_image, small_truth = shrink_mean(image, 2), shrink_majority(truth, 2)
+    model = fit_baseline(small_image, small_truth, n_per_class=2000, n_estimators=20, seed=0)
+    assert dice(predict_baseline(model, small_image), small_truth) > 0.85

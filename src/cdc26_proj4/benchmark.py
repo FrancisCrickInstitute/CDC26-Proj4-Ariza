@@ -5,8 +5,13 @@ beds in separate folders in WEBKNOSSOS, so the IDs for the two kinds are not
 stored in the label files themselves. ``TUMOUR_IDS`` records them here.
 """
 
+from dataclasses import dataclass
+
 import numpy as np
+from skimage.feature import multiscale_basic_features
+from skimage.future import fit_segmenter, predict_segmenter
 from skimage.measure import block_reduce
+from sklearn.ensemble import RandomForestClassifier
 
 # Tumour bed IDs from the annotators' WEBKNOSSOS folders. Every other non-zero
 # ID is a germinal centre. ID 5 is on their list but has no voxels in 11a.
@@ -185,3 +190,97 @@ def sparse_training_labels(target, n_per_class, seed=0):
             indices = rng.choice(indices, size=n_per_class, replace=False)
         labels[indices] = value
     return labels.reshape(target.shape)
+
+
+@dataclass(frozen=True)
+class Baseline:
+    """A trained forest, with the feature settings it needs again to predict.
+
+    Attributes
+    ----------
+    forest : sklearn.ensemble.RandomForestClassifier
+        The fitted forest. Class 2 is germinal centre and class 1 is not.
+    sigma_min, sigma_max : float
+        Smallest and largest feature scale, in voxels of the image it was
+        trained on.
+    """
+
+    forest: RandomForestClassifier
+    sigma_min: float
+    sigma_max: float
+
+
+def _features(image, sigma_min, sigma_max):
+    """Brightness, edge and texture features of every voxel at several scales."""
+    return multiscale_basic_features(
+        np.asarray(image, dtype=np.float32),
+        intensity=True,
+        edges=True,
+        texture=True,
+        sigma_min=sigma_min,
+        sigma_max=sigma_max,
+        channel_axis=None,
+    )
+
+
+def fit_baseline(
+    image, target, n_per_class=200_000, sigma_min=1, sigma_max=4, n_estimators=100, seed=0
+):
+    """Train a random forest to tell germinal centre from the rest.
+
+    Parameters
+    ----------
+    image : array_like
+        The training image.
+    target : array_like
+        Boolean array of the same shape, True for germinal centre.
+    n_per_class : int, optional
+        Voxels drawn from each class for training.
+    sigma_min, sigma_max : float, optional
+        Smallest and largest feature scale, in voxels. The scales in between
+        double each step, so 1 to 4 gives 1, 2 and 4.
+    n_estimators : int, optional
+        Number of trees in the forest.
+    seed : int, optional
+        Seed for the voxel draw and the forest, so a run can be repeated.
+
+    Returns
+    -------
+    Baseline
+        The trained model.
+
+    Raises
+    ------
+    ValueError
+        If the image and target differ in shape, or the target lacks either
+        class.
+    """
+    image = np.asarray(image)
+    if image.shape != np.shape(target):
+        raise ValueError(
+            f"image shape {image.shape} does not match target shape {np.shape(target)}"
+        )
+    labels = sparse_training_labels(target, n_per_class, seed)
+    forest = RandomForestClassifier(n_estimators=n_estimators, n_jobs=-1, random_state=seed)
+    forest = fit_segmenter(labels, _features(image, sigma_min, sigma_max), forest)
+    return Baseline(forest, sigma_min, sigma_max)
+
+
+def predict_baseline(model, image):
+    """Predict which voxels of an image are germinal centre.
+
+    Parameters
+    ----------
+    model : Baseline
+        A model from `fit_baseline`.
+    image : array_like
+        An image at the same shrink factor as the one the model was trained on.
+
+    Returns
+    -------
+    numpy.ndarray
+        Boolean array of the image's shape, True where the forest predicts
+        germinal centre.
+    """
+    features = _features(image, model.sigma_min, model.sigma_max)
+    return predict_segmenter(features, model.forest) == 2
