@@ -5,13 +5,20 @@ beds in separate folders in WEBKNOSSOS, so the IDs for the two kinds are not
 stored in the label files themselves. ``TUMOUR_IDS`` records them here.
 """
 
+import csv
+import time
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
+import tifffile
 from skimage.feature import multiscale_basic_features
 from skimage.future import fit_segmenter, predict_segmenter
 from skimage.measure import block_reduce
 from sklearn.ensemble import RandomForestClassifier
+
+from cdc26_proj4.provenance import write_provenance
+from cdc26_proj4.semantic_scores import dice, iou
 
 # Tumour bed IDs from the annotators' WEBKNOSSOS folders. Every other non-zero
 # ID is a germinal centre. ID 5 is on their list but has no voxels in 11a.
@@ -284,3 +291,196 @@ def predict_baseline(model, image):
     """
     features = _features(image, model.sigma_min, model.sigma_max)
     return predict_segmenter(features, model.forest) == 2
+
+
+def overlap_scores(prediction, truth):
+    """Dice, IoU, precision and recall of a yes/no prediction.
+
+    Precision is the share of predicted voxels that are right, and recall is
+    the share of true voxels that were found. Like Dice and IoU, each is 1.0
+    when both the prediction and the truth are empty, because they agree.
+    Otherwise a score whose denominator is zero is 0.0.
+
+    Parameters
+    ----------
+    prediction, truth : array_like
+        Boolean arrays of the same shape.
+
+    Returns
+    -------
+    dict
+        The scores under ``dice``, ``iou``, ``precision`` and ``recall``.
+    """
+    prediction = np.asarray(prediction, dtype=bool)
+    truth = np.asarray(truth, dtype=bool)
+    overlap = int(np.count_nonzero(prediction & truth))
+    n_predicted, n_true = int(np.count_nonzero(prediction)), int(np.count_nonzero(truth))
+    return {
+        "dice": dice(prediction, truth),
+        "iou": iou(prediction, truth),
+        "precision": overlap / n_predicted if n_predicted else float(n_true == 0),
+        "recall": overlap / n_true if n_true else float(n_predicted == 0),
+    }
+
+
+def _read_slab(path, z0, z1, shape):
+    """Read slices ``z0`` up to ``z1`` of a TIFF stack as one 3D array."""
+    return tifffile.imread(path, key=range(z0, z1)).reshape(z1 - z0, *shape[1:])
+
+
+def _write_tiff(path, array, voxel_um):
+    """Write a 3D array as an ImageJ TIFF that Fiji shows in micrometres."""
+    tifffile.imwrite(
+        path,
+        array,
+        imagej=True,
+        resolution=(1 / voxel_um, 1 / voxel_um),
+        metadata={"spacing": voxel_um, "unit": "micron", "axes": "ZYX"},
+    )
+
+
+def run_roi_benchmark(
+    image_path,
+    labels_path,
+    factor,
+    output_dir,
+    voxel_um=0.65,
+    n_per_class=200_000,
+    sigma_min=1,
+    sigma_max=4,
+    n_estimators=100,
+    seed=0,
+    train_fraction=0.65,
+    gap=40,
+    align=16,
+):
+    """Train and test the baseline on one labelled region at one shrink factor.
+
+    The stacks are read a few slices at a time and shrunk as they are read, so
+    the full-size volume is never held in memory, except the test part of the
+    target, which is kept at full size so the score does not depend on the
+    shrink factor. The volume is cut along z into a training part, a gap and
+    a test part. The forest is trained on the first and scored on the last.
+
+    Parameters
+    ----------
+    image_path, labels_path : str or pathlib.Path
+        TIFF stacks of the image and of the labels, with the same shape. In
+        the labels 0 is unlabelled and each other value is a structure's ID.
+    factor : int
+        Shrink factor in every direction. It must divide ``align``.
+    output_dir : str or pathlib.Path
+        Folder for the results. It is created if needed.
+    voxel_um : float, optional
+        Voxel size of the stacks in micrometres. The files do not record it.
+    n_per_class, sigma_min, sigma_max, n_estimators, seed : optional
+        Passed to `fit_baseline`.
+    train_fraction, gap, align : optional
+        Passed to `split_along_z`.
+
+    Returns
+    -------
+    dict
+        The settings and scores of this run, as written to ``scores.csv``.
+        Scores without a suffix compare at full resolution, and the ones ending
+        ``_at_scale`` compare at the shrunk resolution.
+
+    Raises
+    ------
+    ValueError
+        If ``factor`` does not divide ``align``, or the stacks differ in shape.
+
+    Notes
+    -----
+    Writes ``scores.csv`` (one row appended per run), the shrunk image, target
+    and prediction of the test part as ``*_x<factor>_test.tif``, and a
+    ``provenance_x<factor>.json`` record.
+    """
+    started = time.perf_counter()
+    if align % factor:
+        raise ValueError(
+            f"factor {factor} must divide align {align}, so the cuts fall on block edges"
+        )
+    with tifffile.TiffFile(image_path) as tif:
+        shape = tuple(tif.series[0].shape)
+    with tifffile.TiffFile(labels_path) as tif:
+        if tuple(tif.series[0].shape) != shape:
+            raise ValueError("the image and label stacks differ in shape")
+    nz, ny, nx = shape
+    train, test = split_along_z(nz, train_fraction, gap, align)
+
+    step = factor * -(-64 // factor)  # about 64 slices, in whole blocks
+    small_images, small_targets, full_test_targets = [], [], []
+    for z0 in range(0, nz, step):
+        z1 = min(z0 + step, nz)
+        target = germinal_centre_mask(_read_slab(labels_path, z0, z1, shape))
+        small_images.append(shrink_mean(_read_slab(image_path, z0, z1, shape), factor))
+        small_targets.append(shrink_majority(target, factor))
+        if z1 > test.start:
+            full_test_targets.append(target[max(z0, test.start) - z0 :])
+    small_image = np.concatenate(small_images)
+    small_target = np.concatenate(small_targets)
+    full_target = np.concatenate(full_test_targets)
+
+    train_s = slice(train.start // factor, train.stop // factor)
+    test_s = slice(test.start // factor, small_image.shape[0])
+    model = fit_baseline(
+        small_image[train_s],
+        small_target[train_s],
+        n_per_class,
+        sigma_min,
+        sigma_max,
+        n_estimators,
+        seed,
+    )
+    prediction = predict_baseline(model, small_image[test_s])
+
+    stretched = prediction
+    for axis in range(3):
+        stretched = np.repeat(stretched, factor, axis=axis)
+    stretched = stretched[: full_target.shape[0], :ny, :nx]
+    at_scale = overlap_scores(prediction, small_target[test_s])
+    full = overlap_scores(stretched, full_target)
+
+    scale_um = voxel_um * factor
+    result = {
+        "factor": factor,
+        "voxel_um_at_scale": scale_um,
+        "seed": seed,
+        "n_per_class": n_per_class,
+        "sigma_min": sigma_min,
+        "sigma_max": sigma_max,
+        "n_estimators": n_estimators,
+        "train_slices": f"{train.start}-{train.stop - 1}",
+        "test_slices": f"{test.start}-{test.stop - 1}",
+        "test_germinal_centre_fraction": float(full_target.mean()),
+        **full,
+        **{f"{name}_at_scale": value for name, value in at_scale.items()},
+        "seconds": round(time.perf_counter() - started, 1),
+    }
+
+    out = Path(output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    scores_path = out / "scores.csv"
+    new_file = not scores_path.exists()
+    with scores_path.open("a", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(result))
+        if new_file:
+            writer.writeheader()
+        writer.writerow(result)
+    files = {
+        "xray": small_image[test_s].astype(np.float32),
+        "target": small_target[test_s].astype(np.uint8),
+        "prediction": prediction.astype(np.uint8),
+    }
+    written = [scores_path]
+    for name, array in files.items():
+        written.append(out / f"{name}_x{factor}_test.tif")
+        _write_tiff(written[-1], array, scale_um)
+    write_provenance(
+        out / f"provenance_x{factor}.json",
+        parameters={**result, "tumour_ids": list(TUMOUR_IDS), "voxel_um": voxel_um},
+        inputs=[image_path, labels_path],
+        outputs=written,
+    )
+    return result

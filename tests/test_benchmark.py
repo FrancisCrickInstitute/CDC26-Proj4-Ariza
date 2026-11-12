@@ -4,13 +4,19 @@ Each expected value is worked out by hand from a small grid, not by running
 the code, so the tests check the answer rather than the implementation.
 """
 
+import csv
+import json
+
 import numpy as np
 import pytest
+import tifffile
 
 from cdc26_proj4.benchmark import (
     fit_baseline,
     germinal_centre_mask,
+    overlap_scores,
     predict_baseline,
+    run_roi_benchmark,
     shrink_majority,
     shrink_mean,
     sparse_training_labels,
@@ -245,3 +251,92 @@ def test_model_works_on_a_shrunk_volume():
     small_image, small_truth = shrink_mean(image, 2), shrink_majority(truth, 2)
     model = fit_baseline(small_image, small_truth, n_per_class=2000, n_estimators=20, seed=0)
     assert dice(predict_baseline(model, small_image), small_truth) > 0.85
+
+
+# --- scores: Dice, IoU, precision and recall -------------------------------
+
+
+def test_overlap_scores_worked_example():
+    # The truth has 4 voxels, the prediction 6, and they share 4: the same
+    # example as the Dice and IoU tests. Precision is 4 of the 6 predicted,
+    # and recall is 4 of the 4 true.
+    truth = np.zeros((4, 4), dtype=bool)
+    truth[1:3, 1:3] = True
+    prediction = np.zeros((4, 4), dtype=bool)
+    prediction[1:3, 1:4] = True
+    scores = overlap_scores(prediction, truth)
+    assert scores["dice"] == pytest.approx(0.8)
+    assert scores["iou"] == pytest.approx(4 / 6)
+    assert scores["precision"] == pytest.approx(4 / 6)
+    assert scores["recall"] == pytest.approx(1.0)
+
+
+def test_overlap_scores_when_nothing_is_predicted_or_nothing_is_true():
+    some = np.array([True, True, False])
+    none = np.zeros(3, dtype=bool)
+    missed = overlap_scores(none, some)
+    assert (missed["precision"], missed["recall"]) == (0.0, 0.0)
+    invented = overlap_scores(some, none)
+    assert (invented["precision"], invented["recall"]) == (0.0, 0.0)
+    both = overlap_scores(none, none)
+    assert both == {"dice": 1.0, "iou": 1.0, "precision": 1.0, "recall": 1.0}
+
+
+# --- the runner: stacks on disk in, scores and files out -------------------
+# A small stack with a ball of germinal centre (ID 3) that spans the cut
+# between training and test, and a block of tumour bed (ID 7) in the test part.
+
+
+@pytest.fixture
+def roi_files(tmp_path):
+    image, ball = blob_volume((96, 48, 48), (48, 24, 24), 20)
+    labels = np.zeros(image.shape, dtype=np.uint32)
+    labels[ball] = 3
+    labels[70:90, 0:10, 0:10] = 7  # tumour bed, not germinal centre
+    tifffile.imwrite(tmp_path / "xray.tif", (image * 10000).astype(np.uint16))
+    tifffile.imwrite(tmp_path / "labels.tif", labels)
+    return tmp_path / "xray.tif", tmp_path / "labels.tif", tmp_path / "out"
+
+
+SMALL = dict(n_per_class=2000, n_estimators=20, train_fraction=0.5, gap=8, align=8)
+
+
+def test_runner_scores_a_small_roi(roi_files):
+    image_path, labels_path, out = roi_files
+    result = run_roi_benchmark(image_path, labels_path, 2, out, voxel_um=0.65, **SMALL)
+    # Train is slices 0-47 and test is 56-95: the split worked out by hand.
+    assert (result["train_slices"], result["test_slices"]) == ("0-47", "56-95")
+    assert result["dice"] > 0.7
+    assert 0 <= result["precision"] <= 1 and 0 <= result["recall"] <= 1
+
+
+def test_runner_writes_scores_files_and_provenance(roi_files):
+    image_path, labels_path, out = roi_files
+    run_roi_benchmark(image_path, labels_path, 2, out, voxel_um=0.65, **SMALL)
+    run_roi_benchmark(image_path, labels_path, 2, out, voxel_um=0.65, **SMALL)
+    rows = list(csv.DictReader((out / "scores.csv").open()))
+    assert len(rows) == 2 and rows[0]["factor"] == "2"
+    # The test part is slices 56-95 = 40 slices, which is 20 after shrinking by 2.
+    prediction = tifffile.imread(out / "prediction_x2_test.tif")
+    assert prediction.shape == (20, 24, 24)
+    with tifffile.TiffFile(out / "prediction_x2_test.tif") as tif:
+        # 0.65 um voxels become 1.3 um after shrinking by 2.
+        assert tif.imagej_metadata["spacing"] == pytest.approx(1.3)
+    record = json.loads((out / "provenance_x2.json").read_text())
+    assert record["parameters"]["factor"] == 2
+
+
+def test_runner_does_not_count_tumour_bed_as_germinal_centre(roi_files):
+    image_path, labels_path, out = roi_files
+    run_roi_benchmark(image_path, labels_path, 2, out, **SMALL)
+    target = tifffile.imread(out / "target_x2_test.tif")
+    # The tumour block is slices 70-89, rows and columns 0-9. In the test part
+    # (which starts at slice 56) that is shrunk slices 7-16, rows 0-4, columns 0-4.
+    assert target[7:17, 0:5, 0:5].sum() == 0
+    assert target.sum() > 0  # but the ball is there
+
+
+def test_runner_needs_a_factor_that_fits_the_cuts(roi_files):
+    image_path, labels_path, out = roi_files
+    with pytest.raises(ValueError, match="factor"):
+        run_roi_benchmark(image_path, labels_path, 3, out, **SMALL)
