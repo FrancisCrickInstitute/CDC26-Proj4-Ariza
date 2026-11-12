@@ -11,6 +11,13 @@ Development (tests, CI and developer docs).
 
 ### Added
 
+- `docs/tool-guides/`: short guides to tools the team uses, written by team
+  members. The first are ilastik on NEMO, interactively (a GPU desktop
+  session from NEMO OnDemand, VirtualGL, OME-Zarr input and export,
+  beginner tutorials) and headless (a Slurm batch job applying a trained
+  classifier to many volumes), with a stub for AI OnDemand that points to
+  its documentation
+  ([#24](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/24)).
 - The view-and-crop notebook can save crops to any folder, for example
   project storage on NEMO: set `OUTPUT_DIR`, or the environment variable
   `CDC26_PROJ4_CROPS_DIR` (which the README shows how to set once in the
