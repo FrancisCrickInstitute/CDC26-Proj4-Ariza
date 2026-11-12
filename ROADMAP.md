@@ -11,6 +11,11 @@ What's left to do, most important first. Finished work moves to
 - [ ] Data access: `read_ome_zarr` reads WEBKNOSSOS Zarr links, but there is
       no reader for the TIFF stacks on NEMO yet, no dataset catalogue in
       `data/`, and `data/README.md` doesn't describe either source.
+- [ ] Decide how to run headless ilastik over the whole dataset: Nextflow
+      or AI OnDemand (can it run a trained ilastik project?). Until then,
+      the batch job in
+      [docs/tool-guides/ilastik-headless.md](docs/tool-guides/ilastik-headless.md),
+      which nobody has tried on NEMO yet.
 - [ ] Confirm the crop edge rule in [docs/decisions.md](docs/decisions.md)
       (keep voxels whose centre lies inside the box).
 - [ ] Try `notebooks/view_and_crop.ipynb` in Jupyter on NEMO: the ndv viewer

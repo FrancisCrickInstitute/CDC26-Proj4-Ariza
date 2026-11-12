@@ -8,6 +8,7 @@ learn more.
 | Tool | What it's for | Guide |
 | --- | --- | --- |
 | [ilastik](https://www.ilastik.org/) | Interactive machine learning: train a pixel or object classifier by painting a few labels | [ilastik.md](ilastik.md) |
+| ilastik, headless | Applying a trained ilastik classifier to many volumes as a Slurm batch job | [ilastik-headless.md](ilastik-headless.md) |
 | [AI OnDemand](https://franciscrickinstitute.github.io/aiod_docs/) | Running pretrained segmentation models on NEMO from napari | [ai-ondemand.md](ai-ondemand.md) (stub) |
 
 ## Adding a guide
@@ -28,7 +29,7 @@ next person doesn't have to.
    session, or a Slurm job with `sbatch`) and never tell readers to run the
    tool on a login node, which everyone shares. Give the module names and
    how to list versions (`ml spider <tool>`), and for batch jobs, ask for
-   modest resources: [ilastik.md](ilastik.md#applying-a-trained-classifier-to-many-volumes)
+   modest resources: [ilastik-headless.md](ilastik-headless.md)
    has an example.
 
 A stub (a heading and a link to the official docs) is fine to start with:

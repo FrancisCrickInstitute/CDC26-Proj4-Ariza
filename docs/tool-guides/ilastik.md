@@ -5,7 +5,7 @@ for segmenting and classifying images. You paint a few strokes of each class
 (e.g. "mitochondrion" and "background") and it trains a classifier from them,
 showing the result live so you can correct it. No programming needed.
 
-## Running it on NEMO
+## Running it interactively on NEMO
 
 ilastik needs a graphics card (GPU) to draw its 3D views smoothly, so run it
 on one of NEMO's GPU nodes, from a graphical desktop session.
@@ -49,58 +49,8 @@ When you've finished, close ilastik and end the desktop session rather than
 leaving it open: GPU nodes are scarce, and an idle session keeps one from
 everyone else.
 
-## Applying a trained classifier to many volumes
-
-*Not yet tried by the team: update this once someone has.*
-
-Once a classifier is trained, ilastik can apply it without its window
-(*headless*), so you can run it as a Slurm batch job: a script you hand to
-the scheduler, which runs it on a compute node while you do something else.
-This doesn't need a GPU or VirtualGL. Save a script like this in your folder
-on project storage (not your home folder), e.g. as `ilastik-batch.sh`:
-
-```bash
-#!/usr/bin/env bash
-#SBATCH --job-name=ilastik-batch
-#SBATCH --partition=ncpu
-#SBATCH --cpus-per-task=8
-#SBATCH --mem=32G
-#SBATCH --time=04:00:00
-#SBATCH --output=%x-%j.out
-set -euo pipefail
-ml purge
-ml ilastik
-
-# Keep ilastik within what the job asked for (RAM in MB, a bit under --mem,
-# since ilastik doesn't always keep exactly to it).
-export LAZYFLOW_THREADS=$SLURM_CPUS_PER_TASK
-export LAZYFLOW_TOTAL_RAM_MB=28000
-
-run_ilastik.sh --headless \
-  --project=MyProject.ilp \
-  --export_source="Simple Segmentation" \
-  input_volume_1.h5 input_volume_2.h5
-```
-
-Then submit it from a NEMO terminal with `sbatch ilastik-batch.sh`. It prints
-a job number; its messages go to `ilastik-batch-<job number>.out`.
-
-- **Ask for what the job needs, not a whole node.** After a first run,
-  `seff <job number>` shows how much memory and time it really used: size
-  the next one from that.
-- **Check on it now and then, not constantly.** `squeue --me` lists your
-  running jobs. Checking every few minutes, or in a loop, loads the
-  scheduler that everyone shares; every 10 minutes is plenty.
-- **For many volumes, use one job array** rather than many separate jobs:
-  `#SBATCH --array=1-200%10` runs 200 tasks, at most 10 at a time, and each
-  task picks its volume using `$SLURM_ARRAY_TASK_ID`.
-- The options for choosing what to export, and the output format, are in
-  [Headless mode](https://www.ilastik.org/documentation/basics/headless);
-  the two `LAZYFLOW_` limits are in [Controlling CPU and RAM
-  resources](https://www.ilastik.org/documentation/basics/installation).
-  The headless page's list of output formats doesn't include OME-Zarr, so check
-  `run_ilastik.sh --headless --help` with NEMO's version before relying on
-  it in a batch job.
+Once your classifier is trained, apply it to all your volumes without the
+window: see [ilastik-headless.md](ilastik-headless.md).
 
 ## Things to know
 
@@ -120,10 +70,11 @@ a job number; its messages go to `ilastik-batch-<job number>.out`.
   file, so never commit or share that file. They're also slow (every small
   chunk is a separate download). Prefer working on a saved crop or the
   TIFF stacks on NEMO. *(Not yet tried by the team: update this if you do.)*
-- **OME-Zarr export.** ilastik 1.4.1 and later can export results as
-  OME-Zarr, and 1.4.2 and later as *multi-scale OME-Zarr*. When the input
-  was OME-Zarr, the export keeps its voxel size and matches its scale
-  levels, so results line up with the original volume in other tools. See
+- **OME-Zarr export.** From the window, ilastik 1.4.1 and later can
+  export results as OME-Zarr, and 1.4.2 and later as *multi-scale
+  OME-Zarr*. When the input was OME-Zarr, the export keeps its voxel size
+  and matches its scale levels, so results line up with the original
+  volume in other tools. See
   [Exporting](https://www.ilastik.org/documentation/basics/export).
 - **Project files store paths, not data.** If you move or rename the input
   files, ilastik asks you to find them again. Keep `.ilp` files, and the
