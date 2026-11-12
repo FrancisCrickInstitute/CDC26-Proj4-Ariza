@@ -99,3 +99,89 @@ def shrink_majority(mask, factor):
         If ``factor`` is less than 1.
     """
     return _block_mean(np.asarray(mask, dtype=np.float32), factor) > 0.5
+
+
+def split_along_z(n_slices, train_fraction=0.65, gap=40, align=16):
+    """Cut a volume along z into a training part and a test part with a gap.
+
+    The test part runs to the last slice. Neighbouring slices look almost the
+    same, so the gap keeps the model from being tested on slices next door to
+    ones it trained on. Both cuts fall on multiples of ``align`` so the same
+    cut stays on a block edge at every shrink factor up to ``align``.
+
+    Parameters
+    ----------
+    n_slices : int
+        Number of slices along z.
+    train_fraction : float, optional
+        Share of the slices for training, strictly between 0 and 1. The
+        training part is rounded down to a multiple of ``align``.
+    gap : int, optional
+        Fewest slices to leave unused between the two parts. The test part
+        starts at the next multiple of ``align`` at or after the gap's end.
+    align : int, optional
+        The cuts fall on multiples of this many slices.
+
+    Returns
+    -------
+    train, test : slice
+        Slices to index the training and test parts of the volume.
+
+    Raises
+    ------
+    ValueError
+        If ``train_fraction`` is outside 0 to 1, or the arguments leave no
+        slices for training or for testing.
+    """
+    if not 0 < train_fraction < 1:
+        raise ValueError(f"train_fraction must be between 0 and 1, got {train_fraction}")
+    train_stop = int(n_slices * train_fraction) // align * align
+    test_start = -(-(train_stop + gap) // align) * align  # round up to a multiple
+    if train_stop < 1:
+        raise ValueError(f"no slices left for training out of {n_slices} (align {align})")
+    if test_start >= n_slices:
+        raise ValueError(
+            f"no slices left for testing: it would start at {test_start}, "
+            f"but there are only {n_slices} slices"
+        )
+    return slice(0, train_stop), slice(test_start, n_slices)
+
+
+def sparse_training_labels(target, n_per_class, seed=0):
+    """Label a random sample of voxels of each class, ready for training.
+
+    Only a few voxels are used because a volume has billions, and the sample
+    has equal numbers of each class because germinal centre is rare.
+
+    Parameters
+    ----------
+    target : array_like
+        Boolean array, True for germinal centre.
+    n_per_class : int
+        Voxels to draw from each class. A class with fewer voxels than this
+        contributes all of them.
+    seed : int, optional
+        Seed for the random draw, so the same sample can be drawn again.
+
+    Returns
+    -------
+    numpy.ndarray
+        8-bit array of the same shape: 2 on sampled germinal-centre voxels,
+        1 on sampled other voxels, and 0 everywhere else (not used).
+
+    Raises
+    ------
+    ValueError
+        If the target has no germinal-centre voxels or no other voxels.
+    """
+    target = np.asarray(target, dtype=bool)
+    classes = ((2, np.flatnonzero(target)), (1, np.flatnonzero(~target)))
+    if any(indices.size == 0 for _, indices in classes):
+        raise ValueError("the target needs both germinal-centre and other voxels to sample from")
+    rng = np.random.default_rng(seed)
+    labels = np.zeros(target.size, dtype=np.uint8)
+    for value, indices in classes:
+        if indices.size > n_per_class:
+            indices = rng.choice(indices, size=n_per_class, replace=False)
+        labels[indices] = value
+    return labels.reshape(target.shape)

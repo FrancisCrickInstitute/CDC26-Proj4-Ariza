@@ -1,4 +1,4 @@
-"""Unit tests for the germinal-centre target and for shrinking volumes.
+"""Unit tests for the germinal-centre target, shrinking, the split and the sample.
 
 Each expected value is worked out by hand from a small grid, not by running
 the code, so the tests check the answer rather than the implementation.
@@ -7,7 +7,13 @@ the code, so the tests check the answer rather than the implementation.
 import numpy as np
 import pytest
 
-from cdc26_proj4.benchmark import germinal_centre_mask, shrink_majority, shrink_mean
+from cdc26_proj4.benchmark import (
+    germinal_centre_mask,
+    shrink_majority,
+    shrink_mean,
+    sparse_training_labels,
+    split_along_z,
+)
 
 # --- the target: germinal centre = non-zero and not a tumour bed ID ---------
 
@@ -109,3 +115,80 @@ def test_a_factor_below_one_is_an_error(factor):
         shrink_mean(np.ones((2, 2)), factor)
     with pytest.raises(ValueError, match="factor"):
         shrink_majority(np.ones((2, 2), dtype=bool), factor)
+
+
+# --- the split: train, a gap, then test, along z ---------------------------
+
+
+def test_split_worked_example():
+    # 100 slices, half for training: 0-49. The gap of 10 starts at 50, so the
+    # test part starts at 60 and runs to the end.
+    train, test = split_along_z(100, train_fraction=0.5, gap=10, align=10)
+    assert (train, test) == (slice(0, 50), slice(60, 100))
+
+
+def test_split_of_the_real_roi_uses_multiples_of_16():
+    # 1113 slices. 65% is 723.45, so 723, which rounds down to 720 (45 x 16).
+    # 720 + 40 = 760 rounds up to 768 (48 x 16). The test part is 768 to 1112.
+    assert split_along_z(1113) == (slice(0, 720), slice(768, 1113))
+
+
+def test_the_split_leaves_at_least_the_gap_between_the_parts():
+    train, test = split_along_z(500, train_fraction=0.6, gap=25, align=8)
+    assert test.start - train.stop >= 25
+    assert train.stop % 8 == 0 and test.start % 8 == 0
+
+
+@pytest.mark.parametrize("fraction", [0, 1, -0.2, 1.5])
+def test_split_rejects_a_fraction_outside_zero_and_one(fraction):
+    with pytest.raises(ValueError, match="train_fraction"):
+        split_along_z(100, train_fraction=fraction)
+
+
+def test_split_rejects_a_gap_that_leaves_no_test_slices():
+    with pytest.raises(ValueError, match="test"):
+        split_along_z(100, train_fraction=0.9, gap=50, align=10)
+
+
+# --- the training sample: a few voxels of each class ------------------------
+
+
+def test_sample_worked_example():
+    # Positives at 2, 5 and 7. Two of each class are labelled: 2 for a
+    # germinal-centre voxel, 1 for any other, and 0 for voxels left out.
+    target = np.zeros(10, dtype=bool)
+    target[[2, 5, 7]] = True
+    labels = sparse_training_labels(target, n_per_class=2, seed=0)
+    assert (labels == 2).sum() == 2 and (labels == 1).sum() == 2
+    assert set(np.flatnonzero(labels == 2)) <= {2, 5, 7}
+    assert set(np.flatnonzero(labels == 1)) <= set(range(10)) - {2, 5, 7}
+    assert (labels == 0).sum() == 6
+
+
+def test_sample_uses_every_voxel_of_a_class_that_is_short():
+    target = np.zeros(10, dtype=bool)
+    target[[2, 5, 7]] = True
+    labels = sparse_training_labels(target, n_per_class=50, seed=0)
+    expected = np.where(target, 2, 1)
+    assert np.array_equal(labels, expected)
+
+
+def test_sample_keeps_the_shape_and_is_8_bit():
+    target = np.zeros((4, 5, 6), dtype=bool)
+    target[0, 0, :3] = True
+    labels = sparse_training_labels(target, n_per_class=2, seed=0)
+    assert labels.shape == (4, 5, 6) and labels.dtype == np.uint8
+
+
+def test_sample_repeats_for_one_seed_and_differs_for_another():
+    target = np.zeros(1000, dtype=bool)
+    target[::2] = True
+    first = sparse_training_labels(target, n_per_class=10, seed=0)
+    assert np.array_equal(first, sparse_training_labels(target, n_per_class=10, seed=0))
+    assert not np.array_equal(first, sparse_training_labels(target, n_per_class=10, seed=1))
+
+
+@pytest.mark.parametrize("fill", [True, False])
+def test_sample_needs_both_classes(fill):
+    with pytest.raises(ValueError, match="both"):
+        sparse_training_labels(np.full(10, fill), n_per_class=2, seed=0)
