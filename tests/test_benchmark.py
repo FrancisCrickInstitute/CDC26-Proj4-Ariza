@@ -677,3 +677,81 @@ def test_scan_runner_rejects_a_held_out_id_that_is_missing(scan_files):
     xray, ids, out = scan_files
     with pytest.raises(ValueError, match="99"):
         run_scan_benchmark(xray, ids, [99], out, tumour_ids=(7,), **SCAN)
+
+
+# --- keeping the training table so it can be used again --------------------
+
+
+def test_scan_runner_saves_the_training_table(scan_files):
+    xray, ids, out = scan_files
+    run_scan_benchmark(xray, ids, [3], out, tumour_ids=(7,), **SCAN)
+    saved = np.load(out / "training_table.npz")
+    n = len(saved["keys"])
+    assert n == 2000  # 1000 germinal centre and 1000 other voxels
+    assert saved["features"].shape == (n, 10)  # scales 1 and 2: 2 x 5 features
+    assert saved["coords"].shape == (n, 3)
+    assert set(saved["keys"].tolist()) <= {0, 1, 2, 7}  # never the held-out germinal centre 3
+    assert saved["gc_keys"].tolist() == [1, 2]
+    assert int(saved["sigma_max"]) == 2
+
+
+def test_scan_runner_can_leave_the_table_unsaved(scan_files):
+    xray, ids, out = scan_files
+    run_scan_benchmark(xray, ids, [3], out, tumour_ids=(7,), save_table=False, **SCAN)
+    assert not (out / "training_table.npz").exists()
+
+
+def test_a_saved_table_gives_the_same_scores_without_redrawing(scan_files):
+    xray, ids, out = scan_files
+    first = run_scan_benchmark(xray, ids, [3], out, tumour_ids=(7,), **SCAN)
+    table = out / "training_table.npz"
+    again = run_scan_benchmark(
+        xray, ids, [3], out / "again", tumour_ids=(7,), table_path=table, **SCAN
+    )
+    assert [row["dice"] for row in again] == [row["dice"] for row in first]
+    assert again[0]["n_train_positive"] == first[0]["n_train_positive"]
+
+
+def test_a_saved_table_can_train_a_different_forest(scan_files):
+    xray, ids, out = scan_files
+    run_scan_benchmark(xray, ids, [3], out, tumour_ids=(7,), **SCAN)
+    table = out / "training_table.npz"
+    fewer_trees = {**SCAN, "n_estimators": 5}
+    rows = run_scan_benchmark(
+        xray, ids, [3], out / "small", tumour_ids=(7,), table_path=table, **fewer_trees
+    )
+    assert [row["held_out"] for row in rows] == ["3", "pooled"]
+    assert rows[0]["n_estimators"] == 5
+
+
+@pytest.mark.parametrize(
+    "change, name", [({"sigma_max": 3}, "sigma_max"), ({"voxel_um": 20.0}, "voxel_um")]
+)
+def test_a_table_made_with_other_settings_is_refused(scan_files, change, name):
+    xray, ids, out = scan_files
+    run_scan_benchmark(xray, ids, [3], out, tumour_ids=(7,), **SCAN)
+    with pytest.raises(ValueError, match=name):
+        run_scan_benchmark(
+            xray,
+            ids,
+            [3],
+            out / "x",
+            tumour_ids=(7,),
+            table_path=out / "training_table.npz",
+            **{**SCAN, **change},
+        )
+
+
+def test_a_table_made_for_other_held_out_germinal_centres_is_refused(scan_files):
+    xray, ids, out = scan_files
+    run_scan_benchmark(xray, ids, [3], out, tumour_ids=(7,), **SCAN)
+    with pytest.raises(ValueError, match="held-out"):
+        run_scan_benchmark(
+            xray,
+            ids,
+            [1],
+            out / "x",
+            tumour_ids=(7,),
+            table_path=out / "training_table.npz",
+            **SCAN,
+        )

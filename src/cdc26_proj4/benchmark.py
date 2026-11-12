@@ -11,6 +11,7 @@ centres and only ID 8 is a tumour bed. Pass that sample's own tumour IDs to
 """
 
 import csv
+import json
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -865,6 +866,8 @@ def run_scan_benchmark(
     slab=32,
     seed=0,
     save_crops=True,
+    save_table=True,
+    table_path=None,
     log=print,
 ):
     """Train on a whole scan with germinal centres held out, and score each held-out one.
@@ -905,6 +908,15 @@ def run_scan_benchmark(
     save_crops : bool, optional
         Whether to save each held-out germinal centre's image, target and
         prediction as TIFFs that Fiji shows in micrometres.
+    save_table : bool, optional
+        Whether to save the training table (the drawn voxels' features, keys and
+        positions) as ``training_table.npz``, so another forest can be trained on
+        it without drawing the sample again.
+    table_path : str or pathlib.Path, optional
+        A table saved by an earlier run. If given, the zones and the sample are
+        not worked out again and the forest is trained on this table. It must have
+        been made with the same feature scales, voxel size, held-out germinal
+        centres and tumour IDs.
     log : callable, optional
         Called with progress messages. ``None`` is silent.
 
@@ -940,58 +952,90 @@ def run_scan_benchmark(
                 f"germinal centre {held_out} is not in the label volume, or is a tumour bed"
             )
 
-    say("working out the zones on the coarse grid ...")
+    out = Path(output_dir)
+    out.mkdir(parents=True, exist_ok=True)
     coarse = ids[::zone_factor, ::zone_factor, ::zone_factor]
     zone_um = voxel_um * zone_factor
-    zones = scan_zones(
-        coarse, test_ids, tumour_ids, zone_um, test_margin_um, buffer_um, negative_margin_um
-    )
-
-    n_z, n_y, n_x = ids.shape
-    keys = np.full(ids.shape, -1, dtype=np.int16)
-    step = zone_factor * -(-64 // zone_factor)
-    for z0 in range(0, n_z, step):
-        z1 = min(z0 + step, n_z)
-        coarse_rows = slice(z0 // zone_factor, -(-z1 // zone_factor))
-        used = expand_mask(
-            zones["positive"][coarse_rows] | zones["negative"][coarse_rows],
-            zone_factor,
-            (z1 - z0, n_y, n_x),
+    table_parameters = None
+    if table_path is None:
+        say("working out the zones on the coarse grid ...")
+        zones = scan_zones(
+            coarse, test_ids, tumour_ids, zone_um, test_margin_um, buffer_um, negative_margin_um
         )
-        keys[z0:z1][used] = ids[z0:z1][used]
-    used_keys = np.unique(keys[keys >= 0]).tolist()
-    gc_keys = [k for k in used_keys if k != 0 and k not in tumour_ids]
-    tumour_keys = [k for k in used_keys if k in tumour_ids]
-    if not gc_keys:
-        raise ValueError("no germinal centre is left to train on")
-    quotas = training_quotas(
-        gc_keys, tumour_keys, n_positive // len(gc_keys), n_negative, unlabelled_share
-    )
+        n_z, n_y, n_x = ids.shape
+        keys = np.full(ids.shape, -1, dtype=np.int16)
+        step = zone_factor * -(-64 // zone_factor)
+        for z0 in range(0, n_z, step):
+            z1 = min(z0 + step, n_z)
+            coarse_rows = slice(z0 // zone_factor, -(-z1 // zone_factor))
+            used = expand_mask(
+                zones["positive"][coarse_rows] | zones["negative"][coarse_rows],
+                zone_factor,
+                (z1 - z0, n_y, n_x),
+            )
+            keys[z0:z1][used] = ids[z0:z1][used]
+        used_keys = np.unique(keys[keys >= 0]).tolist()
+        gc_keys = [k for k in used_keys if k != 0 and k not in tumour_ids]
+        tumour_keys = [k for k in used_keys if k in tumour_ids]
+        if not gc_keys:
+            raise ValueError("no germinal centre is left to train on")
+        quotas = training_quotas(
+            gc_keys, tumour_keys, n_positive // len(gc_keys), n_negative, unlabelled_share
+        )
 
-    say(
-        f"drawing the training sample ({len(gc_keys)} germinal centres, "
-        f"{len(tumour_keys)} tumour beds) ..."
-    )
-    table, drawn, _ = draw_training_table(
-        image,
-        keys,
-        quotas,
-        sigma_min,
-        sigma_max,
-        slab,
-        seed,
-        log=lambda done, total: say(f"  training features: slab {done} of {total}"),
-    )
+        say(
+            f"drawing the training sample ({len(gc_keys)} germinal centres, "
+            f"{len(tumour_keys)} tumour beds) ..."
+        )
+        table, drawn, coords = draw_training_table(
+            image,
+            keys,
+            quotas,
+            sigma_min,
+            sigma_max,
+            slab,
+            seed,
+            log=lambda done, total: say(f"  training features: slab {done} of {total}"),
+        )
+        del keys
+        if save_table:
+            sample_parameters = {
+                "zone_factor": zone_factor,
+                "buffer_um": buffer_um,
+                "negative_margin_um": negative_margin_um,
+                "n_positive": n_positive,
+                "n_negative": n_negative,
+                "unlabelled_share": unlabelled_share,
+                "slab": slab,
+                "seed": seed,
+            }
+            np.savez_compressed(
+                out / "training_table.npz",
+                features=table,
+                keys=drawn.astype(np.int16),
+                coords=coords.astype(np.int32),
+                gc_keys=np.array(gc_keys, dtype=np.int16),
+                sigma_min=sigma_min,
+                sigma_max=sigma_max,
+                voxel_um=voxel_um,
+                test_ids=np.array(test_ids, dtype=np.int16),
+                tumour_ids=np.array(sorted(tumour_ids), dtype=np.int16),
+                parameters_json=json.dumps(sample_parameters),
+            )
+    else:
+        say(f"using the saved training table {table_path} ...")
+        saved = np.load(table_path)
+        _check_saved_table(saved, sigma_min, sigma_max, voxel_um, test_ids, tumour_ids)
+        table, drawn = saved["features"], saved["keys"].astype(int)
+        gc_keys = saved["gc_keys"].tolist()
+        table_parameters = json.loads(str(saved["parameters_json"]))
     is_positive = np.isin(drawn, gc_keys)
-    del keys
     n_germinal_centre = int(is_positive.sum())
     say(f"fitting the forest on {len(table):,} voxels ({n_germinal_centre:,} germinal centre) ...")
     forest = RandomForestClassifier(n_estimators=n_estimators, n_jobs=-1, random_state=seed)
     forest.fit(table, np.where(is_positive, 2, 1))
     model = Baseline(forest, sigma_min, sigma_max)
 
-    out = Path(output_dir)
-    out.mkdir(parents=True, exist_ok=True)
     settings = {
         "voxel_um": voxel_um,
         "sigma_min": sigma_min,
@@ -1077,11 +1121,29 @@ def run_scan_benchmark(
             "n_negative": n_negative,
             "unlabelled_share": unlabelled_share,
             "slab": slab,
+            "training_table": None if table_path is None else str(table_path),
+            "table_parameters": table_parameters,
         },
-        inputs=[xray_path, ids_path],
+        inputs=[xray_path, ids_path, *([] if table_path is None else [table_path])],
         outputs=[scores_path, *written],
     )
     return rows
+
+
+def _check_saved_table(saved, sigma_min, sigma_max, voxel_um, test_ids, tumour_ids):
+    """Refuse a saved training table that was made with different settings."""
+    expected = {
+        "sigma_min": (float(saved["sigma_min"]), float(sigma_min)),
+        "sigma_max": (float(saved["sigma_max"]), float(sigma_max)),
+        "voxel_um": (float(saved["voxel_um"]), float(voxel_um)),
+        "held-out germinal centres": (sorted(saved["test_ids"].tolist()), sorted(test_ids)),
+        "tumour IDs": (sorted(saved["tumour_ids"].tolist()), sorted(int(t) for t in tumour_ids)),
+    }
+    for name, (found, wanted) in expected.items():
+        if found != wanted:
+            raise ValueError(
+                f"the saved training table has {name} {found}, but {wanted} was asked for"
+            )
 
 
 def _scores_against_the_reference(prediction, truth):
