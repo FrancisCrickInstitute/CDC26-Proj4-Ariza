@@ -12,8 +12,8 @@ Development (tests, CI and developer docs).
 ### Added
 
 - `docs/tool-guides/`: short guides to tools the team uses, written by team
-  members. The first are ilastik on NEMO, interactively (GPU node,
-  VirtualGL, OME-Zarr input and export, beginner tutorials) and headless
+  members. The first are ilastik on NEMO, interactively (a GPU
+  desktop session from NEMO OnDemand, VirtualGL, OME-Zarr input and export, beginner tutorials) and headless
   (a Slurm batch job applying a trained classifier to many volumes), with
   a stub for AI OnDemand that points to its documentation
   ([#24](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/24)).

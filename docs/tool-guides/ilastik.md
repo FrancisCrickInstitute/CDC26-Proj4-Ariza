@@ -8,18 +8,22 @@ showing the result live so you can correct it. No programming needed.
 ## Running it interactively on NEMO
 
 ilastik needs a graphics card (GPU) to draw its 3D views smoothly, so run it
-on one of NEMO's GPU nodes, from a graphical desktop session.
+on one of NEMO's GPU nodes, in a desktop session from NEMO OnDemand (a
+website that starts sessions on NEMO's compute nodes for you).
 
-Never run ilastik on a **login node** (the machine you reach when you first
-connect to NEMO). Login nodes are shared by everyone on the cluster and are
-only for small jobs like copying files and submitting work; training a
-classifier there slows NEMO down for everyone. Real work runs on **compute
-nodes**, which Slurm (NEMO's job scheduler) hands out on request.
+Never run ilastik on a **login node** (the machine you reach when you
+connect to NEMO with `ssh`). Login nodes are shared by everyone on the
+cluster and are only for small jobs like copying files and submitting work;
+training a classifier there slows NEMO down for everyone. OnDemand avoids
+this: it runs your session on a **compute node** set aside for you.
 
-1. **Start a desktop session on a GPU node** in the `ga100` partition (the
-   nodes with NVIDIA A100 GPUs). ilastik won't display properly on a node
-   without a GPU.
-2. **Open a terminal** in that desktop and load the two modules (`ml` is
+1. **Request a desktop session on a GPU node in OnDemand**, choosing the
+   `ga100` partition (the nodes with NVIDIA A100 GPUs). The Crick's
+   [OnDemand guide](https://wiki.thecrick.org/display/HPCuserwiki/OnDemand)
+   (Crick sign-in needed) shows how. ilastik won't display properly on a
+   node without a GPU. When the session is ready, open it.
+2. **Open a terminal** in that desktop. It's already running on the GPU
+   node, so there's nothing else to request. Load the two modules (`ml` is
    short for `module load`):
 
    ```bash
@@ -45,8 +49,8 @@ To see which ilastik versions NEMO has, run `ml spider ilastik`. The
 features below depend on the version, so check it (*Help → About*) before
 relying on them.
 
-When you've finished, close ilastik and end the desktop session rather than
-leaving it open: GPU nodes are scarce, and an idle session keeps one from
+When you've finished, close ilastik and end the session in OnDemand rather
+than leaving it open: GPU nodes are scarce, and an idle session keeps one from
 everyone else.
 
 Once your classifier is trained, apply it to all your volumes without the
