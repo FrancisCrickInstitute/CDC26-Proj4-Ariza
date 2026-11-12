@@ -239,6 +239,35 @@ def _features(image, sigma_min, sigma_max):
     )
 
 
+def slab_features(image, z0, z1, sigma_min=1, sigma_max=4):
+    """Features of slices ``z0`` up to ``z1``, computed from a slab with a halo around it.
+
+    Filtering a few slices on their own would distort the features near the slab's
+    edges, because the filters look at neighbouring slices. So the slab is cut with
+    extra slices on each side, the features are computed on that, and only the
+    slices asked for are kept. The result equals what filtering the whole volume
+    would give, without holding the whole volume's features in memory.
+
+    Parameters
+    ----------
+    image : array_like
+        The 3D image, indexed (z, y, x). It can be a memory-mapped array.
+    z0, z1 : int
+        First slice wanted, and one past the last.
+    sigma_min, sigma_max : float, optional
+        Smallest and largest feature scale, in voxels, as for `fit_baseline`.
+
+    Returns
+    -------
+    numpy.ndarray
+        Features of shape ``(z1 - z0, y, x, n_features)``.
+    """
+    halo = int(np.ceil(4 * sigma_max))  # the filters stop at four sigma
+    lo, hi = max(0, z0 - halo), min(image.shape[0], z1 + halo)
+    features = _features(np.asarray(image[lo:hi]), sigma_min, sigma_max)
+    return features[z0 - lo : z0 - lo + (z1 - z0)]
+
+
 def fit_baseline(
     image, target, n_per_class=200_000, sigma_min=1, sigma_max=4, n_estimators=100, seed=0
 ):

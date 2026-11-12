@@ -10,6 +10,7 @@ import json
 import numpy as np
 import pytest
 import tifffile
+from skimage.feature import multiscale_basic_features
 
 from cdc26_proj4.benchmark import (
     allocate_sample,
@@ -22,6 +23,7 @@ from cdc26_proj4.benchmark import (
     scan_zones,
     shrink_majority,
     shrink_mean,
+    slab_features,
     sparse_training_labels,
     split_along_z,
 )
@@ -437,3 +439,48 @@ def test_allocation_takes_everything_when_asked_for_more_than_exists():
 def test_allocation_repeats_for_one_seed():
     counts = np.array([1000, 500, 250, 125])
     assert np.array_equal(allocate_sample(counts, 40, seed=7), allocate_sample(counts, 40, seed=7))
+
+
+# --- features computed a few slices at a time ------------------------------
+# The reference is the library's own function on the whole volume. A slab with
+# enough extra slices around it (the halo) must give the same numbers.
+
+
+def whole_volume_features(image, sigma_max):
+    return multiscale_basic_features(
+        image,
+        intensity=True,
+        edges=True,
+        texture=True,
+        sigma_min=1,
+        sigma_max=sigma_max,
+        channel_axis=None,
+    )
+
+
+@pytest.fixture
+def noisy_volume():
+    return np.random.default_rng(6).random((40, 24, 24)).astype(np.float32)
+
+
+@pytest.mark.parametrize("z0, z1", [(0, 12), (14, 26), (28, 40)])
+def test_slab_features_equal_the_whole_volume_features(noisy_volume, z0, z1):
+    # Slabs at the start, in the middle and at the end of the volume.
+    whole = whole_volume_features(noisy_volume, 2)
+    slab = slab_features(noisy_volume, z0, z1, sigma_min=1, sigma_max=2)
+    assert slab.shape == (z1 - z0, 24, 24, whole.shape[-1])
+    assert np.allclose(slab, whole[z0:z1], atol=1e-4)
+
+
+def test_without_a_halo_the_numbers_would_differ(noisy_volume):
+    # A control: the same slab cut out on its own gives different features near
+    # its edges, so the test above really does need the halo.
+    whole = whole_volume_features(noisy_volume, 2)
+    alone = whole_volume_features(noisy_volume[14:26], 2)
+    assert np.abs(alone - whole[14:26]).max() > 0.01
+
+
+def test_slab_features_work_for_larger_scales(noisy_volume):
+    whole = whole_volume_features(noisy_volume, 4)
+    slab = slab_features(noisy_volume, 14, 26, sigma_min=1, sigma_max=4)
+    assert np.allclose(slab, whole[14:26], atol=1e-4)
