@@ -16,6 +16,11 @@ What's left to do, most important first. Finished work moves to
       the batch job in
       [docs/tool-guides/ilastik-headless.md](docs/tool-guides/ilastik-headless.md),
       which nobody has tried on NEMO yet.
+- [ ] Try napari-DINOSim on a crop of our data, on a laptop and in a GPU
+      desktop session on NEMO, and update
+      [docs/tool-guides/napari-dinosim.md](docs/tool-guides/napari-dinosim.md),
+      which so far only has the installation checked. If it's useful on
+      OME-Zarr crops, work out how to open one resolution level in napari.
 - [ ] Confirm the crop edge rule in [docs/decisions.md](docs/decisions.md)
       (keep voxels whose centre lies inside the box).
 - [ ] Try `notebooks/view_and_crop.ipynb` in Jupyter on NEMO: the ndv viewer

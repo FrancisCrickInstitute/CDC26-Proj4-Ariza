@@ -9,6 +9,7 @@ learn more.
 | --- | --- | --- |
 | [ilastik](https://www.ilastik.org/) | Interactive machine learning: train a pixel or object classifier by painting a few labels | [ilastik.md](ilastik.md) |
 | ilastik, headless | Applying a trained ilastik classifier to many volumes as a Slurm batch job | [ilastik-headless.md](ilastik-headless.md) |
+| [napari-DINOSim](https://github.com/AAitorG/napari-dinoSim) | Segmenting from a few clicks in napari, with no training: click on examples and it finds what looks similar | [napari-dinosim.md](napari-dinosim.md) (installation checked; not yet used on our data) |
 | [AI OnDemand](https://franciscrickinstitute.github.io/aiod_docs/) | Running pretrained segmentation models on NEMO from napari | [ai-ondemand.md](ai-ondemand.md) (stub) |
 
 ## Adding a guide

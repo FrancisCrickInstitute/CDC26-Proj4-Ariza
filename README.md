@@ -149,9 +149,11 @@ Kernel*). If a notebook says `ModuleNotFoundError: No module named
   including deep learning libraries such as PyTorch, installs with `pip`
   (PyTorch's Linux wheels bring their own CUDA, so you only need the GPU
   driver NEMO already has).
-- **Deep learning:** when the project needs PyTorch or similar, it will go in
-  its own optional group (`.[dl]`), so people who only view and crop volumes
-  don't download several GB they don't use.
+- **Deep learning:** when the project's own code needs PyTorch or similar,
+  it will go in its own optional group (`.[dl]`), so people who only view
+  and crop volumes don't download several GB they don't use. The
+  napari-DINOSim plugin already has a group of its own (`.[dinosim]`): see
+  its [tool guide](docs/tool-guides/napari-dinosim.md).
 
 More detail is in [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
@@ -189,7 +191,8 @@ To try the measurement example on synthetic data instead, see
 ## Tool guides
 
 Short guides by team members to other tools used in the project, such as
-ilastik on NEMO, are in [docs/tool-guides/](docs/tool-guides/README.md).
+ilastik on NEMO and napari-DINOSim, are in
+[docs/tool-guides/](docs/tool-guides/README.md).
 Used a tool and worked out how to get it going? Add a guide there.
 
 ## Getting help
