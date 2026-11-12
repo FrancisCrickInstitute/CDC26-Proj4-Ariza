@@ -39,6 +39,9 @@ test = [
 # ipykernel registers the .venv with a Jupyter that runs elsewhere, e.g. on NEMO.
 notebooks = ["jupyterlab", "ipykernel", "matplotlib", "ndv[jup]", "ipywidgets"]
 dev = ["cdc26-proj4[test,notebooks]", "pre-commit", "ruff"]
+# The napari-DINOSim plugin with napari and PyTorch (about 2 GB), for
+# docs/tool-guides/napari-dinosim.md. Nothing in src/ imports it.
+dinosim = ["napari-dinosim[all]"]
 
 [project.scripts]
 cdc26-proj4 = "cdc26_proj4.cli:main"
