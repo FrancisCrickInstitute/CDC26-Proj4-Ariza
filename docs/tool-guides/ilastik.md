@@ -10,6 +10,12 @@ showing the result live so you can correct it. No programming needed.
 ilastik needs a graphics card (GPU) to draw its 3D views smoothly, so run it
 on one of NEMO's GPU nodes, from a graphical desktop session.
 
+Never run ilastik on a **login node** (the machine you reach when you first
+connect to NEMO). Login nodes are shared by everyone on the cluster and are
+only for small jobs like copying files and submitting work; training a
+classifier there slows NEMO down for everyone. Real work runs on **compute
+nodes**, which Slurm (NEMO's job scheduler) hands out on request.
+
 1. **Start a desktop session on a GPU node** in the `ga100` partition (the
    nodes with NVIDIA A100 GPUs). ilastik won't display properly on a node
    without a GPU.
@@ -17,9 +23,12 @@ on one of NEMO's GPU nodes, from a graphical desktop session.
    short for `module load`):
 
    ```bash
+   ml purge
    ml VirtualGL
    ml ilastik
    ```
+
+   `ml purge` first unloads anything loaded earlier, so it can't clash.
 
    VirtualGL lets programs in a remote desktop use the node's GPU for 3D
    graphics.
@@ -35,6 +44,63 @@ on one of NEMO's GPU nodes, from a graphical desktop session.
 To see which ilastik versions NEMO has, run `ml spider ilastik`. The
 features below depend on the version, so check it (*Help → About*) before
 relying on them.
+
+When you've finished, close ilastik and end the desktop session rather than
+leaving it open: GPU nodes are scarce, and an idle session keeps one from
+everyone else.
+
+## Applying a trained classifier to many volumes
+
+*Not yet tried by the team: update this once someone has.*
+
+Once a classifier is trained, ilastik can apply it without its window
+(*headless*), so you can run it as a Slurm batch job: a script you hand to
+the scheduler, which runs it on a compute node while you do something else.
+This doesn't need a GPU or VirtualGL. Save a script like this in your folder
+on project storage (not your home folder), e.g. as `ilastik-batch.sh`:
+
+```bash
+#!/usr/bin/env bash
+#SBATCH --job-name=ilastik-batch
+#SBATCH --partition=ncpu
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=32G
+#SBATCH --time=04:00:00
+#SBATCH --output=%x-%j.out
+set -euo pipefail
+ml purge
+ml ilastik
+
+# Keep ilastik within what the job asked for (RAM in MB, a bit under --mem,
+# since ilastik doesn't always keep exactly to it).
+export LAZYFLOW_THREADS=$SLURM_CPUS_PER_TASK
+export LAZYFLOW_TOTAL_RAM_MB=28000
+
+run_ilastik.sh --headless \
+  --project=MyProject.ilp \
+  --export_source="Simple Segmentation" \
+  input_volume_1.h5 input_volume_2.h5
+```
+
+Then submit it from a NEMO terminal with `sbatch ilastik-batch.sh`. It prints
+a job number; its messages go to `ilastik-batch-<job number>.out`.
+
+- **Ask for what the job needs, not a whole node.** After a first run,
+  `seff <job number>` shows how much memory and time it really used: size
+  the next one from that.
+- **Check on it now and then, not constantly.** `squeue --me` lists your
+  running jobs. Checking every few minutes, or in a loop, loads the
+  scheduler that everyone shares; every 10 minutes is plenty.
+- **For many volumes, use one job array** rather than many separate jobs:
+  `#SBATCH --array=1-200%10` runs 200 tasks, at most 10 at a time, and each
+  task picks its volume using `$SLURM_ARRAY_TASK_ID`.
+- The options for choosing what to export, and the output format, are in
+  [Headless mode](https://www.ilastik.org/documentation/basics/headless);
+  the two `LAZYFLOW_` limits are in [Controlling CPU and RAM
+  resources](https://www.ilastik.org/documentation/basics/installation).
+  The headless page's list of output formats doesn't include OME-Zarr, so check
+  `run_ilastik.sh --headless --help` with NEMO's version before relying on
+  it in a batch job.
 
 ## Things to know
 
@@ -61,11 +127,10 @@ relying on them.
   [Exporting](https://www.ilastik.org/documentation/basics/export).
 - **Project files store paths, not data.** If you move or rename the input
   files, ilastik asks you to find them again. Keep `.ilp` files, and the
-  data, on NEMO project storage, not in this repository.
-- **Batch and headless runs.** Once a classifier is trained, you can apply it
-  to many volumes from the command line, e.g. in a Slurm job, without the
-  window: see [Headless
-  mode](https://www.ilastik.org/documentation/basics/headless).
+  data, on NEMO project storage, not in this repository. NEMO's storage can
+  be reached as both `/nemo/...` and `/camp/...` (two names for the same
+  place): pick one and use it throughout, so paths in shared projects
+  match.
 
 ## Learning it
 

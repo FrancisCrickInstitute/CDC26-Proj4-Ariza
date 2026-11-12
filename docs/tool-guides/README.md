@@ -24,6 +24,12 @@ next person doesn't have to.
    it, and say which version you used, since tools change.
 4. No screenshots of real data, access tokens or private links: this
    repository is visible to the whole Crick organisation.
+5. If it runs on NEMO, say how to get onto a **compute node** (a desktop
+   session, or a Slurm job with `sbatch`) and never tell readers to run the
+   tool on a login node, which everyone shares. Give the module names and
+   how to list versions (`ml spider <tool>`), and for batch jobs, ask for
+   modest resources: [ilastik.md](ilastik.md#applying-a-trained-classifier-to-many-volumes)
+   has an example.
 
 A stub (a heading and a link to the official docs) is fine to start with:
 mark it *(stub)* in the table, and fill it in once someone has used the tool.
