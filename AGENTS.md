@@ -343,7 +343,9 @@ guidance/ (which gets overwritten by updates). -->
   the packages from `pyproject.toml`. No conda environment files, and no
   per-person requirements files. Deep learning libraries (PyTorch etc.) go in an optional
   `dl` group when first needed, never in the core dependencies, and CI tests
-  them CPU-only; GPU tests use the `gpu` marker. On NEMO, Python comes from
+  them CPU-only; GPU tests use the `gpu` marker. The `dinosim` group
+  installs the napari-DINOSim plugin for its tool guide only: nothing in
+  `src/` imports it, and CI doesn't install it. On NEMO, Python comes from
   `module load Python/3.12.3-GCCcore-13.3.0` (3.11 modules also exist).
 - WEBKNOSSOS Zarr links serve tiny (32³), uncompressed chunks and refuse HTTP
   range requests. `read_ome_zarr` reads their voxels with zarr-python over
