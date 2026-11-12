@@ -19,9 +19,12 @@ from cdc26_proj4.benchmark import (
     expand_mask,
     fit_baseline,
     germinal_centre_mask,
+    held_out_region,
     overlap_scores,
     predict_baseline,
+    predict_in_region,
     run_roi_benchmark,
+    run_scan_benchmark,
     scan_zones,
     shrink_majority,
     shrink_mean,
@@ -566,3 +569,111 @@ def test_table_samples_across_slabs_in_proportion(keyed_volume):
     _, _, coords = draw_training_table(image, keys, {1: 500}, sigma_max=2, slab=8, seed=0)
     in_first = int((coords[:, 0] < 8).sum())
     assert 350 <= in_first <= 450
+
+
+# --- the test region of one held-out germinal centre -----------------------
+
+
+def test_held_out_region_worked_example():
+    # The same line as the zone example: germinal centre 3 at voxels 10-11, another
+    # germinal centre at 13, a tumour bed at 14, voxels 10 um wide, margin 30 um.
+    region = held_out_region(zone_line(), 3, (7,), 10.0, margin_um=30)
+    assert indices(region) == [7, 8, 9, 10, 11, 12, 14]
+
+
+def test_held_out_region_matches_the_zone_when_it_is_the_only_one_held_out():
+    ids = zone_line()
+    zones = scan_zones(ids, [3], (7,), 10.0, test_margin_um=30, buffer_um=50, negative_margin_um=60)
+    assert np.array_equal(held_out_region(ids, 3, (7,), 10.0, margin_um=30), zones["test"])
+
+
+def test_held_out_region_needs_the_id_to_exist():
+    with pytest.raises(ValueError, match="99"):
+        held_out_region(zone_line(), 99, (7,), 10.0)
+
+
+# --- predicting only inside a region ---------------------------------------
+
+
+def test_prediction_inside_a_region_equals_the_whole_volume_prediction_there():
+    image, truth = blob_volume((48, 40, 40), (24, 20, 20), 10)
+    model = fit_baseline(image, truth, n_per_class=1500, n_estimators=15, sigma_max=2, seed=0)
+    whole = predict_baseline(model, image)
+    origin = (10, 8, 6)  # a box that starts away from the volume's corner
+    box = (slice(10, 40), slice(8, 30), slice(6, 33))
+    region = np.zeros((30, 22, 27), dtype=bool)
+    region[2:28, 3:19, 4:23] = True
+    result = predict_in_region(model, image, region, origin, slab=8)
+    assert result.shape == region.shape
+    assert not result[~region].any()  # nothing is predicted outside the region
+    expected = whole[box] & region
+    assert (result != expected).sum() <= 2  # the same, bar a rounding tie
+
+
+# --- the whole-scan runner --------------------------------------------------
+# A small scan with two germinal centres to train on (IDs 1 and 2), one held out
+# (ID 3), and a tumour bed (ID 7), all well apart. Voxels are 10 um wide.
+
+
+@pytest.fixture
+def scan_files(tmp_path):
+    shape = (48, 48, 48)
+    z, y, x = np.indices(shape)
+
+    def ball(centre, radius):
+        return (z - centre[0]) ** 2 + (y - centre[1]) ** 2 + (x - centre[2]) ** 2 <= radius**2
+
+    ids = np.zeros(shape, dtype=np.uint8)
+    ids[ball((12, 12, 12), 7)] = 1
+    ids[ball((12, 36, 36), 7)] = 2
+    ids[ball((36, 12, 36), 6)] = 7
+    ids[ball((38, 38, 12), 7)] = 3
+    noise = np.random.default_rng(9).normal(0, 0.1, shape)
+    image = 0.4 + 0.2 * np.isin(ids, (1, 2, 3)) + noise
+    tifffile.imwrite(tmp_path / "xray.tif", (image * 10000).astype(np.uint16))
+    tifffile.imwrite(tmp_path / "ids.tif", ids)
+    return tmp_path / "xray.tif", tmp_path / "ids.tif", tmp_path / "out"
+
+
+SCAN = dict(
+    voxel_um=10.0,
+    zone_factor=2,
+    test_margin_um=40,
+    buffer_um=60,
+    negative_margin_um=80,
+    n_positive=1000,
+    n_negative=1000,
+    n_estimators=20,
+    sigma_max=2,
+    slab=16,
+    log=None,
+)
+
+
+def test_scan_runner_scores_a_held_out_germinal_centre(scan_files):
+    xray, ids, out = scan_files
+    rows = run_scan_benchmark(xray, ids, [3], out, tumour_ids=(7,), **SCAN)
+    by_name = {row["held_out"]: row for row in rows}
+    assert set(by_name) == {"3", "pooled"}
+    assert by_name["3"]["train_germinal_centres"] == 2
+    assert (
+        by_name["3"]["n_train_positive"] == 1000
+    )  # two balls of about 1,400 voxels each: the quota is met
+    assert by_name["3"]["dice"] > 0.7
+    assert by_name["3"]["dice"] > by_name["3"]["dice_if_all_germinal_centre"]
+
+
+def test_scan_runner_writes_scores_crops_and_provenance(scan_files):
+    xray, ids, out = scan_files
+    run_scan_benchmark(xray, ids, [3], out, tumour_ids=(7,), **SCAN)
+    rows = list(csv.DictReader((out / "scores_scan.csv").open()))
+    assert [row["held_out"] for row in rows] == ["3", "pooled"]
+    for name in ("xray", "target", "prediction"):
+        assert (out / f"{name}_gc3.tif").exists()
+    assert json.loads((out / "provenance_scan.json").read_text())["parameters"]["test_ids"] == [3]
+
+
+def test_scan_runner_rejects_a_held_out_id_that_is_missing(scan_files):
+    xray, ids, out = scan_files
+    with pytest.raises(ValueError, match="99"):
+        run_scan_benchmark(xray, ids, [99], out, tumour_ids=(7,), **SCAN)

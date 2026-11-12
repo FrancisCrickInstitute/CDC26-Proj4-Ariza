@@ -762,3 +762,334 @@ def allocate_sample(counts, n, seed=0):
     if n >= counts.sum():
         return counts.copy()
     return np.random.default_rng(seed).multivariate_hypergeometric(counts, n)
+
+
+def held_out_region(ids, held_out_id, tumour_ids, voxel_um, margin_um=100.0):
+    """The voxels to score for one held-out germinal centre.
+
+    That is the germinal centre itself and the tissue within ``margin_um`` of it,
+    leaving out voxels that belong to any other germinal centre.
+
+    Parameters
+    ----------
+    ids : array_like
+        Label volume with one ID per structure and 0 for unlabelled.
+    held_out_id : int
+        ID of the germinal centre.
+    tumour_ids : sequence of int
+        IDs that are tumour beds. Every other non-zero ID is a germinal centre.
+    voxel_um : float
+        Voxel width in micrometres.
+    margin_um : float, optional
+        How far from the germinal centre the region reaches.
+
+    Returns
+    -------
+    numpy.ndarray
+        Boolean array of the volume's shape.
+
+    Raises
+    ------
+    ValueError
+        If the ID does not occur in the volume.
+    """
+    ids = np.asarray(ids)
+    own = ids == held_out_id
+    if not own.any():
+        raise ValueError(f"germinal centre {held_out_id} does not occur in the label volume")
+    other_germinal_centre = germinal_centre_mask(ids, tumour_ids) & ~own
+    return (distance_um(own, voxel_um) <= margin_um) & ~other_germinal_centre
+
+
+def predict_in_region(model, image, region, origin, slab=32):
+    """Predict germinal centre only for the voxels of a region.
+
+    Features are computed a few slices at a time and only for the box around the
+    region, so a small region of a big scan needs little memory.
+
+    Parameters
+    ----------
+    model : Baseline
+        A trained model.
+    image : array_like
+        The whole 3D image, indexed (z, y, x). It can be a memory-mapped array.
+    region : array_like
+        Boolean array covering a box of the image: True for the voxels to predict.
+    origin : tuple of int
+        The (z, y, x) position in the image of the box's first voxel.
+    slab : int, optional
+        Slices computed at a time.
+
+    Returns
+    -------
+    numpy.ndarray
+        Boolean array of the region's shape, True where germinal centre is
+        predicted. It is False outside the region.
+    """
+    region = np.asarray(region, dtype=bool)
+    oz, oy, ox = origin
+    size_z, size_y, size_x = region.shape
+    halo = int(np.ceil(4 * model.sigma_max))
+    y0, y1 = max(0, oy - halo), min(image.shape[1], oy + size_y + halo)
+    x0, x1 = max(0, ox - halo), min(image.shape[2], ox + size_x + halo)
+    window = image[:, y0:y1, x0:x1]
+    predicted = np.zeros(region.shape, dtype=bool)
+    for start in range(0, size_z, slab):
+        stop = min(start + slab, size_z)
+        wanted = region[start:stop]
+        if not wanted.any():
+            continue
+        features = slab_features(window, oz + start, oz + stop, model.sigma_min, model.sigma_max)
+        features = features[:, oy - y0 : oy - y0 + size_y, ox - x0 : ox - x0 + size_x]
+        predicted[start:stop][wanted] = model.forest.predict(features[wanted]) == 2
+    return predicted
+
+
+def run_scan_benchmark(
+    xray_path,
+    ids_path,
+    test_ids,
+    output_dir,
+    tumour_ids=TUMOUR_IDS,
+    voxel_um=2.6,
+    zone_factor=2,
+    test_margin_um=100.0,
+    buffer_um=150.0,
+    negative_margin_um=150.0,
+    n_positive=200_000,
+    n_negative=200_000,
+    unlabelled_share=0.5,
+    sigma_min=1,
+    sigma_max=4,
+    n_estimators=100,
+    slab=32,
+    seed=0,
+    save_crops=True,
+    log=print,
+):
+    """Train on a whole scan with germinal centres held out, and score each held-out one.
+
+    The zones around the held-out germinal centres are worked out on a coarser grid
+    to save time. Training voxels are drawn equally from every other germinal
+    centre, and the negatives from unlabelled tissue near annotated structures and
+    from the tumour beds, all well away from the held-out ones. The forest is
+    trained on those, then predicts only the voxels of each held-out germinal
+    centre's region, which is scored separately and pooled. Alongside each score is
+    the score that calling every voxel of the region germinal centre would get.
+
+    Parameters
+    ----------
+    xray_path, ids_path : str or pathlib.Path
+        TIFF stacks of the image and of the label IDs, with the same shape.
+    test_ids : sequence of int
+        IDs of the germinal centres to hold out.
+    output_dir : str or pathlib.Path
+        Folder for the results. It is created if needed.
+    tumour_ids : sequence of int, optional
+        IDs that are tumour beds in this sample. Every other non-zero ID is a
+        germinal centre. The default is the mapping for sample 11a only.
+    voxel_um : float, optional
+        Voxel width in micrometres.
+    zone_factor : int, optional
+        How many times coarser the grid is that the zones are worked out on.
+    test_margin_um, buffer_um, negative_margin_um : float, optional
+        Distances that define the zones, as for `scan_zones`.
+    n_positive, n_negative : int, optional
+        Training voxels in all from germinal centres and from other tissue.
+    unlabelled_share : float, optional
+        Share of the negatives taken from unlabelled tissue.
+    sigma_min, sigma_max, n_estimators, seed : optional
+        Passed to the model, as for `fit_baseline`.
+    slab : int, optional
+        Slices computed at a time.
+    save_crops : bool, optional
+        Whether to save each held-out germinal centre's image, target and
+        prediction as TIFFs that Fiji shows in micrometres.
+    log : callable, optional
+        Called with progress messages. ``None`` is silent.
+
+    Returns
+    -------
+    list of dict
+        One row of settings and scores for each held-out germinal centre and one
+        pooled over all of them, as written to ``scores_scan.csv``.
+
+    Raises
+    ------
+    ValueError
+        If the stacks differ in shape, a held-out ID is missing or is a tumour
+        bed, or no germinal centre is left to train on.
+    """
+    started = time.perf_counter()
+
+    def say(message):
+        if log is not None:
+            log(message)
+
+    ids = tifffile.imread(ids_path)
+    image = tifffile.memmap(xray_path)
+    if ids.shape != image.shape:
+        raise ValueError(
+            f"the label stack {ids.shape} and the image stack {image.shape} differ in shape"
+        )
+    test_ids = [int(i) for i in test_ids]
+    present = set(np.unique(ids).tolist())
+    for held_out in test_ids:
+        if held_out not in present or held_out in tumour_ids:
+            raise ValueError(
+                f"germinal centre {held_out} is not in the label volume, or is a tumour bed"
+            )
+
+    say("working out the zones on the coarse grid ...")
+    coarse = ids[::zone_factor, ::zone_factor, ::zone_factor]
+    zone_um = voxel_um * zone_factor
+    zones = scan_zones(
+        coarse, test_ids, tumour_ids, zone_um, test_margin_um, buffer_um, negative_margin_um
+    )
+
+    n_z, n_y, n_x = ids.shape
+    keys = np.full(ids.shape, -1, dtype=np.int16)
+    step = zone_factor * -(-64 // zone_factor)
+    for z0 in range(0, n_z, step):
+        z1 = min(z0 + step, n_z)
+        coarse_rows = slice(z0 // zone_factor, -(-z1 // zone_factor))
+        used = expand_mask(
+            zones["positive"][coarse_rows] | zones["negative"][coarse_rows],
+            zone_factor,
+            (z1 - z0, n_y, n_x),
+        )
+        keys[z0:z1][used] = ids[z0:z1][used]
+    used_keys = np.unique(keys[keys >= 0]).tolist()
+    gc_keys = [k for k in used_keys if k != 0 and k not in tumour_ids]
+    tumour_keys = [k for k in used_keys if k in tumour_ids]
+    if not gc_keys:
+        raise ValueError("no germinal centre is left to train on")
+    quotas = training_quotas(
+        gc_keys, tumour_keys, n_positive // len(gc_keys), n_negative, unlabelled_share
+    )
+
+    say(
+        f"drawing the training sample ({len(gc_keys)} germinal centres, "
+        f"{len(tumour_keys)} tumour beds) ..."
+    )
+    table, drawn, _ = draw_training_table(
+        image,
+        keys,
+        quotas,
+        sigma_min,
+        sigma_max,
+        slab,
+        seed,
+        log=lambda done, total: say(f"  training features: slab {done} of {total}"),
+    )
+    is_positive = np.isin(drawn, gc_keys)
+    del keys
+    n_germinal_centre = int(is_positive.sum())
+    say(f"fitting the forest on {len(table):,} voxels ({n_germinal_centre:,} germinal centre) ...")
+    forest = RandomForestClassifier(n_estimators=n_estimators, n_jobs=-1, random_state=seed)
+    forest.fit(table, np.where(is_positive, 2, 1))
+    model = Baseline(forest, sigma_min, sigma_max)
+
+    out = Path(output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    settings = {
+        "voxel_um": voxel_um,
+        "sigma_min": sigma_min,
+        "sigma_max": sigma_max,
+        "n_estimators": n_estimators,
+        "seed": seed,
+        "train_germinal_centres": len(gc_keys),
+        "n_train_positive": int(is_positive.sum()),
+        "n_train_negative": int((~is_positive).sum()),
+    }
+    rows, pooled_prediction, pooled_truth, written = [], [], [], []
+    for held_out in test_ids:
+        say(f"predicting held-out germinal centre {held_out} ...")
+        region_coarse = held_out_region(coarse, held_out, tumour_ids, zone_um, test_margin_um)
+        spans = [np.nonzero(region_coarse.any(axis=other))[0] for other in ((1, 2), (0, 2), (0, 1))]
+        low = [int(span.min()) for span in spans]
+        high = [int(span.max()) + 1 for span in spans]
+        origin = tuple(lo * zone_factor for lo in low)
+        shape = tuple(
+            min((hi - lo) * zone_factor, n - o)
+            for lo, hi, o, n in zip(low, high, origin, ids.shape, strict=True)
+        )
+        region = expand_mask(
+            region_coarse[low[0] : high[0], low[1] : high[1], low[2] : high[2]], zone_factor, shape
+        )
+        box = tuple(slice(o, o + n) for o, n in zip(origin, shape, strict=True))
+        truth = ids[box] == held_out
+        prediction = predict_in_region(model, image, region, origin, slab)
+        pooled_prediction.append(prediction[region])
+        pooled_truth.append(truth[region])
+        rows.append(
+            {
+                "held_out": str(held_out),
+                **settings,
+                "test_voxels": int(region.sum()),
+                "test_germinal_centre_voxels": int(truth[region].sum()),
+                "test_germinal_centre_fraction": float(truth[region].mean()),
+                **_scores_against_the_reference(prediction[region], truth[region]),
+            }
+        )
+        if save_crops:
+            crops = {
+                "xray": np.asarray(image[box]),
+                "target": truth.astype(np.uint8),
+                "prediction": prediction.astype(np.uint8),
+            }
+            for name, array in crops.items():
+                written.append(out / f"{name}_gc{held_out}.tif")
+                _write_tiff(written[-1], array, voxel_um)
+    all_prediction, all_truth = np.concatenate(pooled_prediction), np.concatenate(pooled_truth)
+    rows.append(
+        {
+            "held_out": "pooled",
+            **settings,
+            "test_voxels": int(all_truth.size),
+            "test_germinal_centre_voxels": int(all_truth.sum()),
+            "test_germinal_centre_fraction": float(all_truth.mean()),
+            **_scores_against_the_reference(all_prediction, all_truth),
+        }
+    )
+    elapsed = round(time.perf_counter() - started, 1)
+    for row in rows:
+        row["seconds"] = elapsed
+
+    scores_path = out / "scores_scan.csv"
+    new_file = not scores_path.exists()
+    with scores_path.open("a", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        if new_file:
+            writer.writeheader()
+        writer.writerows(rows)
+    write_provenance(
+        out / "provenance_scan.json",
+        parameters={
+            **settings,
+            "test_ids": test_ids,
+            "tumour_ids": list(tumour_ids),
+            "zone_factor": zone_factor,
+            "test_margin_um": test_margin_um,
+            "buffer_um": buffer_um,
+            "negative_margin_um": negative_margin_um,
+            "n_positive": n_positive,
+            "n_negative": n_negative,
+            "unlabelled_share": unlabelled_share,
+            "slab": slab,
+        },
+        inputs=[xray_path, ids_path],
+        outputs=[scores_path, *written],
+    )
+    return rows
+
+
+def _scores_against_the_reference(prediction, truth):
+    """Scores of a prediction, and of calling every voxel germinal centre."""
+    scores = overlap_scores(prediction, truth)
+    reference = overlap_scores(np.ones(truth.shape, dtype=bool), truth)
+    return {
+        **scores,
+        "dice_if_all_germinal_centre": reference["dice"],
+        "precision_if_all_germinal_centre": reference["precision"],
+    }
