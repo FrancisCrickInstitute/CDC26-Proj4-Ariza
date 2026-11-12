@@ -50,8 +50,8 @@ an AI assistant can draft the entry but shouldn't invent the reasoning.
   full resolution before relying on them. No earlier results depend on it.
   The scale chosen, and how results are mapped back to full resolution,
   will be recorded in a new entry once settled.
-- **Decided by:** the team, recorded by Martin Jones. **Links:** this pull
-  request.
+- **Decided by:** the team, recorded by Martin Jones. **Links:**
+  [#25](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/25).
 
 ## 2026-11-10: Crop boxes are given in micrometres, and keep voxels by their centre
 
