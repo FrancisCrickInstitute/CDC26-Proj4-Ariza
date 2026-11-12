@@ -24,7 +24,8 @@ the technical parts for you. The team talks on Slack in `#proj4-ariza`.
 ├── tests/                 tests of the code (Python and Fiji)
 │   └── repository/          the template's checks on the repository itself
 ├── examples/              how to run it, and test data for Python and Fiji
-├── docs/                  the decision log (why each scientific choice was made), and installing with conda
+├── docs/                  the decision log (why each scientific choice was made), installing with conda,
+│   └── tool-guides/         and short guides to tools the team uses (ilastik, AI OnDemand, …)
 └── .github/               how to contribute (CONTRIBUTING.md) and review (REVIEWING.md),
                            checks that run on GitHub, and maintenance scripts (tools/)
 ```
@@ -184,6 +185,12 @@ box of it:
 
 To try the measurement example on synthetic data instead, see
 [`notebooks/README.md`](notebooks/README.md).
+
+## Tool guides
+
+Short guides by team members to other tools used in the project, such as
+ilastik on NEMO, are in [docs/tool-guides/](docs/tool-guides/README.md).
+Used a tool and worked out how to get it going? Add a guide there.
 
 ## Getting help
 
