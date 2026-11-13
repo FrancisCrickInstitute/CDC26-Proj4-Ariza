@@ -28,8 +28,8 @@ warnings.filterwarnings("ignore", message=r"\[(WARNING|INFO)\]")  # harmless web
 import webknossos as wk  # noqa: E402
 
 # ---------------- settings ----------------
-ANNOTATION_ID = "6af5cd8daca1d2b048af48a8"    # annotation whose dataset the labels belong to (sample 2A)
-LABELS_TIF = Path("/nemo/project/proj-datachallenge/2026/proj4-ariza/appletl/binned/webknossos/2A_crop_gc_labels.tif")
+ANNOTATION_ID = "XXXXX"    # annotation whose dataset the labels belong to (sample 2A)
+LABELS_TIF = Path("/path/to/input_to_upload.tif")
 
 LAYER_NAME = "gc_labels"          # name of the new volume (segmentation) layer in webknossos
 ANNOTATION_NAME = None            # name of the new annotation; None = "<original name>_<LAYER_NAME>"
@@ -42,7 +42,7 @@ COARSEST_MAG = 64                 # also build coarser mags up to this one; set 
 DRY_RUN = True                    # True = check and build only; False = upload
 SAVE_ZIP = None                   # e.g. Path("2A_labels.zip") to also keep a local copy; None = don't
 
-TOKEN = "tv7UfWv7vvSursCpWWeW9A"  # your personal webknossos token (changes; paste the new one here)
+TOKEN = "XXXXX"  # your personal webknossos token (changes; paste the new one here)
 RAW_LAYER = "xray"
 WK_URL = "https://webknossos.embl-hamburg.de"
 # ------------------------------------------

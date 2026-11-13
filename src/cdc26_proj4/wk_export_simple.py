@@ -28,14 +28,14 @@ warnings.filterwarnings("ignore", message=r"\[(WARNING|INFO)\]")  # harmless web
 import webknossos as wk  # noqa: E402
 
 # ---------------- settings ----------------
-ANNOTATION_ID = "6af47152aca1d2b048af46a0"
-OUT_DIR = Path("/nemo/project/proj-datachallenge/2026/proj4-ariza/test_export")  # where to put the output files
+ANNOTATION_ID = "XXXXX"
+OUT_DIR = Path("/path/to/output")  # where to put the output files
 
 SAVE = "both"                     # "image" (raw xray only), "volume" (segmentation only), or "both"
 FORMAT = "tif"                    # "tif", "zarr", or "both"
 BBOX_NAMES = ["Bounding box 1"]   # list of box names, "all" for every box, or "full" for the whole volume
 
-TOKEN = "tv7UfWv7vvSursCpWWeW9A"  # your personal webknossos token (changes; paste the new one here)
+TOKEN = "XXXXX"  # your personal webknossos token (changes; paste the new one here)
 RAW_LAYER = "xray"
 SEG_DTYPE = "uint8"               # labels up to 255; use "uint16" or "uint32" if you have more
 MAG = 1                           # 1 = full resolution, 2 = half, 4 = quarter ...

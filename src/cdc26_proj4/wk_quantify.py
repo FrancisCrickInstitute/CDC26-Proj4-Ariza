@@ -40,14 +40,14 @@ warnings.filterwarnings("ignore", message=r"\[(WARNING|INFO)\]")  # harmless web
 import webknossos as wk  # noqa: E402
 
 # ---------------- settings ----------------
-ANNOTATION = "6af47152aca1d2b048af46a0"  # annotation ID or its full webknossos URL
-OUT_DIR = Path("/nemo/project/proj-datachallenge/2026/proj4-ariza/11a_labels")
+ANNOTATION = "XXXX"  # annotation ID or its full webknossos URL
+OUT_DIR = Path("/path/to/output")  # where to write the CSVs and JSON
 REGION = "Bounding box 1"  # "full" for the whole volume, or the name of a bounding box
 MAG = 8                    # 1 = full resolution, 2, 4, 8 ... (8 = 512x fewer voxels)
 LAYER = None               # volume layer name; None = the annotation's first volume layer
 MAX_GB = 8                 # stop rather than read more than this into memory
 
-TOKEN = "tv7UfWv7vvSursCpWWeW9A"  # your personal webknossos token (changes; paste the new one here)
+TOKEN = "XXXXX"  # your personal webknossos token (changes; paste the new one here)
 WK_URL = "https://webknossos.embl-hamburg.de"
 CHUNK_Z = 64               # Z slices streamed per request
 # ------------------------------------------
