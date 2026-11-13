@@ -24,6 +24,10 @@ dependencies = [
     "ngff-zarr[remote]",
     "numpy",
     "pyyaml",
+    # scikit-image: smoothing, thresholds and filter features for the baselines;
+    # scikit-learn: the random forest.
+    "scikit-image",
+    "scikit-learn",
     # Read remote voxels whole-chunk: WEBKNOSSOS refuses partial (range) requests.
     "zarr>=3",
     "fsspec[http]",

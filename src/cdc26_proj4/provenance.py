@@ -19,7 +19,7 @@ from pathlib import Path
 import cdc26_proj4
 
 # Versions of the libraries that can change results.
-_TRACKED_PACKAGES = ("dask", "ngff-zarr", "numpy")
+_TRACKED_PACKAGES = ("dask", "ngff-zarr", "numpy", "scikit-image", "scikit-learn", "tifffile")
 
 
 def write_provenance(
