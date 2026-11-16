@@ -45,6 +45,10 @@ has tests.
 | `cli` | The `cdc26-proj4` command, for batch runs, e.g. `cdc26-proj4 measure params.yml` |
 | `provenance` | Records the software version, parameters and inputs next to each result |
 | `viewer` | Helpers for the [ndv](https://github.com/pyapp-kit/ndv) viewer in Jupyter |
+| `wk_export_simple` | Downloads a Webknossos dataset and/or segmentation as tiff or Zarr |
+| `wk_quantify` | Runs measurements on Webknossos segmentation |
+| `wk_upload_seg` | Uploads local segmentation to webknossos annotation |
+| `run_ilastik_inference` | bash script for running Ilastik model on webknossos dataset |
 
 The measurement example (`measure`, `cli` and `examples/`) came with the
 project template; replace it with the project's own analysis when there is
