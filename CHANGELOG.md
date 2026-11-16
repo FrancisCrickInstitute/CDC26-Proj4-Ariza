@@ -11,6 +11,12 @@ Development (tests, CI and developer docs).
 
 ### Added
 
+- A tool guide for [napari-DINOSim](https://github.com/AAitorG/napari-dinoSim),
+  a napari plugin that segments from a few clicks with no training, and a
+  new optional group to install it with napari and PyTorch:
+  `python -m pip install -e ".[notebooks,dinosim]"`. The installation is
+  checked; nobody has run a segmentation with it or tried it on NEMO yet
+  ([#26](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/26)).
 - `docs/tool-guides/`: short guides to tools the team uses, written by team
   members. The first are ilastik on NEMO, interactively (a GPU desktop
   session from NEMO OnDemand, VirtualGL, OME-Zarr input and export,
@@ -93,6 +99,10 @@ Development (tests, CI and developer docs).
 
 ### Development
 
+- `docs/decisions.md`: records that the team is investigating downscaling
+  the volumes so pretrained cell models (Cellpose, StarDist) can segment
+  germinal centres, based on ReScale4DL
+  ([#25](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/pull/25)).
 - `CITATION.cff`: Martin Jones added as an author, with affiliation and
   ORCID; the team entry stays until everyone has added themselves (part of
   [#3](https://github.com/FrancisCrickInstitute/CDC26-Proj4-Ariza/issues/3),
